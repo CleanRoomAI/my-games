@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>6호 게임: 페르시아의 왕자 - 3층 던전 탈출 액션</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #09090e;
+      --foreground: #f8fafc;
+      --card: #151520;
+      --border: #332d4a;
+      --muted-foreground: #9e97b8;
+    }
+    body {
+      background-color: var(--background);
+      color: var(--foreground);
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    /* Touch controls styling */
+    .touch-btn {
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .touch-btn:active {
+      transform: scale(0.92);
+      filter: brightness(1.25);
+    }
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-2 md:p-4 flex flex-col items-center">
+  <div class="w-full max-w-5xl space-y-3">
+
+    <!-- Top Navigation Bar -->
+    <div class="flex items-center justify-between flex-wrap gap-2">
+      <a href="../../index.html" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition">
+        <span>🏠 게임 연구소 목록으로</span>
+      </a>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleSound()" id="soundBtn" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 hover:text-white transition">
+          🔊 사운드 ON
+        </button>
+        <button onclick="toggleSketchModal(true)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-amber-400 text-slate-950 hover:bg-amber-300 transition">
+          <span>🎨 내 원작 설계도 그림 보기</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Header Banner -->
+    <header class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-3.5 sm:p-4 shadow-lg flex flex-col md:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border-2 border-amber-400/60 flex items-center justify-center text-3xl shrink-0 shadow-inner">
+          🗡️👑
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-0.5 text-xs font-black rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/40">
+              6호 작품 · 실시간 2D 던전 액션
+            </span>
+            <span class="text-xs text-[var(--muted-foreground)] font-semibold">
+              페르시아의 왕자 컨셉 (3층 던전 탈출)
+            </span>
+          </div>
+          <h1 class="text-lg md:text-xl font-black tracking-tight flex items-center gap-2 mt-0.5">
+            <span>페르시아의 왕자: 고대 던전 탈출</span>
+            <span class="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/30">
+              보스 피: 1층 3X · 2층 2X · 3층 5X
+            </span>
+          </h1>
+        </div>
+      </div>
+
+      <!-- Quick Tips -->
+      <div class="text-xs text-slate-300 bg-slate-950/80 px-3.5 py-2 rounded-xl border border-slate-800 flex items-center gap-3">
+        <span>⌨️ <strong>이동</strong>: 방향키(←, →)</span>
+        <span>⬆️ <strong>점프/사다리</strong>: ↑</span>
+        <span>🗡️ <strong>공격</strong>: 스페이스바</span>
+      </div>
+    </header>
+
+    <!-- Canvas Game Wrapper -->
+    <div class="relative bg-slate-950 border-2 border-amber-500/50 rounded-2xl shadow-2xl overflow-hidden flex flex-col items-center justify-center">
+      
+      <!-- Top HUD inside canvas -->
+      <div id="gameHud" class="w-full bg-slate-900/90 border-b border-amber-500/30 px-3 py-2 flex items-center justify-between text-xs font-black text-amber-200">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1" id="hudHearts">
+            <span class="text-rose-400 text-base">❤️</span>
+            <span class="text-rose-400 text-base">❤️</span>
+            <span class="text-rose-400 text-base">❤️</span>
+            <span class="text-rose-400 text-base">❤️</span>
+          </div>
+          <span class="text-slate-400">|</span>
+          <span id="hudFloorText" class="text-amber-300">🏰 1층: 악어 통로</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <span id="hudBossHpText" class="text-rose-300">🐊 악어 체력: 3X</span>
+          <button onclick="restartFloor()" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 hover:text-white text-[11px]">
+            🔄 재도전
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Game Canvas (Virtual 960x540 scaled responsively) -->
+      <div class="relative w-full aspect-[16/9] max-h-[68vh] bg-[#0c0d14] flex items-center justify-center">
+        <canvas id="gameCanvas" width="960" height="540" class="w-full h-full object-contain"></canvas>
+
+        <!-- Game Over Overlay -->
+        <div id="gameOverScreen" class="hidden absolute inset-0 bg-black/85 flex flex-col items-center justify-center p-4 text-center space-y-3 z-20">
+          <div class="text-5xl animate-bounce">💀</div>
+          <h2 class="text-2xl font-black text-rose-400">왕자가 쓰러졌습니다!</h2>
+          <p class="text-xs text-slate-300 max-w-sm">
+            함정과 몬스터를 조심해서 점프와 검 공격 타이밍을 맞춰보세요!
+          </p>
+          <button onclick="restartFloor()" class="px-6 py-2.5 rounded-xl font-black text-xs bg-rose-500 hover:bg-rose-400 text-white shadow-lg transition">
+            🔄 현재 층에서 다시 시작
+          </button>
+        </div>
+
+        <!-- Victory Screen Overlay -->
+        <div id="victoryScreen" class="hidden absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-4 text-center space-y-3.5 z-20">
+          <div class="text-6xl animate-bounce">🏆👑✨</div>
+          <h2 class="text-2xl sm:text-3xl font-black text-amber-300">페르시아의 왕자 탈출 대성공!!</h2>
+          <p class="text-xs sm:text-sm text-slate-200 max-w-md">
+            1층 악어(3X), 2층 식인식물(2X), 3층 거대 골렘(5X)을 모두 물리치고 황금 잔을 획득해 고대 던전을 무사히 탈출했습니다!
+          </p>
+          <div class="pt-2 flex items-center gap-3">
+            <button onclick="restartFullGame()" class="px-6 py-2.5 rounded-xl font-black text-xs bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-lg transition">
+              🔄 1층부터 다시 플레이
+            </button>
+            <a href="../../index.html" class="px-5 py-2.5 rounded-xl font-black text-xs bg-slate-800 text-white border border-slate-700 transition">
+              🏠 게임 연구소로 돌아가기
+            </a>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Mobile Touch Controls (Always visible on touch, or toggleable) -->
+      <div class="w-full bg-slate-900/95 border-t border-slate-800 p-2 sm:p-3 flex items-center justify-between gap-4">
+        
+        <!-- Left Side: D-Pad (◀ / ▶) -->
+        <div class="flex items-center gap-2">
+          <button id="touchLeft" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-800 border-2 border-slate-600 active:bg-amber-500/30 flex items-center justify-center text-2xl font-black text-white shadow-lg">
+            ◀
+          </button>
+          <button id="touchRight" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-800 border-2 border-slate-600 active:bg-amber-500/30 flex items-center justify-center text-2xl font-black text-white shadow-lg">
+            ▶
+          </button>
+        </div>
+
+        <div class="text-center text-[10px] text-slate-400 hidden sm:block">
+          모바일 터치 버튼 또는 키보드(방향키 + 스페이스바)로 조작하세요!
+        </div>
+
+        <!-- Right Side: Action Buttons (▲ Jump/Up, 🗡️ Attack) -->
+        <div class="flex items-center gap-2.5">
+          <button id="touchJump" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-indigo-600/80 border-2 border-indigo-400 active:bg-indigo-500 flex flex-col items-center justify-center text-white shadow-lg">
+            <span class="text-xl leading-none">▲</span>
+            <span class="text-[9px] font-black mt-0.5">점프/사다리</span>
+          </button>
+          <button id="touchAttack" class="touch-btn w-16 h-14 sm:w-20 sm:h-16 rounded-2xl bg-gradient-to-br from-rose-600 to-amber-600 border-2 border-amber-300 active:scale-95 flex flex-col items-center justify-center text-white shadow-lg">
+            <span class="text-2xl leading-none">🗡️</span>
+            <span class="text-[10px] font-black mt-0.5">칼 공격</span>
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Original Rules & Sketch Notes -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2">
+      <div class="text-xs font-black text-amber-400 flex items-center gap-1.5">
+        <span>📜</span>
+        <span>수석 디자이너의 공식 <페르시아의 왕자> 설계도 분석</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-300 leading-relaxed">
+        <div class="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800 space-y-1">
+          <strong class="text-amber-300">🔻 1층: 악어 통로 & 굴러오는 바위</strong>
+          <p class="text-[11px] text-slate-400">
+            출발 후 <strong>악어 보스(체력 3X)</strong>를 검으로 쓰러뜨리고, 파이프 불꽃 함정과 언덕을 굴러 내려오는 <strong>둥근 바위(🪨)</strong>를 피해 사다리를 타세요!
+          </p>
+        </div>
+        <div class="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800 space-y-1">
+          <strong class="text-purple-300">🔸 2층: 쇠가시 샹들리에 & 식인식물</strong>
+          <p class="text-[11px] text-slate-400">
+            천장에 매달려 위협하는 <strong>가시 함정(⚙️)</strong> 타이밍을 넘고, <strong>식인 식물 몬스터(체력 2X 🗡️)</strong>를 격파한 뒤 왼쪽 타워 사다리로 3층에 오르세요!
+          </p>
+        </div>
+        <div class="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800 space-y-1">
+          <strong class="text-rose-300">🔺 3층: 거대 골렘 보스 & 황금 잔</strong>
+          <p class="text-[11px] text-slate-400">
+            최상층에서 양손을 내려찍는 <strong>거대 골렘 보스(체력 5X)</strong>를 물리치고 맨 오른쪽 <strong>황금 잔(🏆)</strong>을 획득하면 탈출 성공!
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Original Sketch Modal -->
+  <div id="sketchModal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4" onclick="toggleSketchModal(false)">
+    <div class="bg-slate-900 border-2 border-amber-400 rounded-3xl max-w-3xl w-full p-4 space-y-3" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black text-amber-300">🎨 <페르시아의 왕자> 원작 보드 설계도</h3>
+        <button onclick="toggleSketchModal(false)" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">닫기 ✕</button>
+      </div>
+      <img src="sketch.jpg" alt="페르시아의 왕자 원작 스케치" class="w-full rounded-2xl border border-slate-700 max-h-[75vh] object-contain mx-auto" />
+    </div>
+  </div>
+
+  <script>
+    function toggleSketchModal(show) {
+      document.getElementById('sketchModal').classList.toggle('hidden', !show);
+    }
+
+    // Web Audio Synthesizer
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundBtn').textContent = soundEnabled ? '🔊 사운드 ON' : '🔇 사운드 OFF';
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        if (type === 'slash') {
+          // Sharp sword slash sound
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(800, now);
+          osc.frequency.exponentialRampToValueAtTime(120, now + 0.12);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        } else if (type === 'hit') {
+          // Metallic impact hit
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(60, now + 0.18);
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        } else if (type === 'jump') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(560, now + 0.11);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } else if (type === 'player_hurt') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(150, now);
+          osc.frequency.exponentialRampToValueAtTime(45, now + 0.28);
+          gain.gain.setValueAtTime(0.3, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        } else if (type === 'floor_clear') {
+          [523.25, 659.25, 783.99].forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+            gain.gain.setValueAtTime(0.2, now + idx * 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.25);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.1);
+            osc.stop(now + idx * 0.1 + 0.25);
+          });
+        } else if (type === 'victory') {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+            gain.gain.setValueAtTime(0.25, now + idx * 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.4);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.12);
+            osc.stop(now + idx * 0.12 + 0.4);
+          });
+        }
+      } catch (e) {}
+    }
+
+    // Canvas & Game State
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const WIDTH = 960;
+    const HEIGHT = 540;
+
+    const input = {
+      left: false,
+      right: false,
+      up: false,
+      attack: false,
+      attackCooldown: 0
+    };
+
+    // Hero Object (Prince)
+    const hero = {
+      x: 60,
+      y: 430,
+      vx: 0,
+      vy: 0,
+      width: 28,
+      height: 48,
+      facing: 1, // 1: right, -1: left
+      onGround: false,
+      onLadder: false,
+      hp: 4,
+      maxHp: 4,
+      invulnTimer: 0,
+      isAttacking: false,
+      attackTimer: 0,
+      slashBox: null,
+      animFrame: 0,
+      animTimer: 0
+    };
+
+    let currentFloor = 1; // 1, 2, or 3
+    let gameState = 'PLAYING'; // 'PLAYING', 'GAMEOVER', 'VICTORY'
+    let screenShake = 0;
+    let particles = [];
+    let damageNumbers = [];
+
+    // Floor Definitions matching the sketch tablet
+    let floorData = null;
+
+    function buildFloor(floorNum) {
+      currentFloor = floorNum;
+      hero.vx = 0;
+      hero.vy = 0;
+      hero.invulnTimer = 0;
+      particles = [];
+      damageNumbers = [];
+
+      if (floorNum === 1) {
+        // Floor 1: Start at left -> Crocodile Boss (HP 3X) -> Flame furnace -> Rolling Boulder (🪨) -> Exit Ladder at Right
+        hero.x = 60;
+        hero.y = 430;
+        hero.facing = 1;
+
+        return {
+          title: '🏰 1층: 악어 통로 & 굴러오는 바위',
+          bossLabel: '🐊 악어 체력: 3X',
+          platforms: [
+            { x: 0, y: 480, w: 960, h: 60, color: '#3d312a' }, // Main Ground
+            { x: 260, y: 410, w: 90, h: 18, color: '#634b35' }, // Floating stepping logs above crocodile
+            { x: 390, y: 350, w: 80, h: 18, color: '#634b35' },
+            { x: 740, y: 370, w: 100, h: 20, color: '#4a3b32' }  // Platform near ladder
+          ],
+          ladders: [
+            { x: 890, y: 220, w: 36, h: 260 } // Ladder to 2F
+          ],
+          boss: {
+            type: 'crocodile',
+            name: '악어 괴물',
+            x: 270,
+            y: 436,
+            w: 80,
+            h: 44,
+            hp: 3, // HP: 3X as written in notebook!
+            maxHp: 3,
+            vx: 1.2,
+            minX: 200,
+            maxX: 410,
+            dead: false,
+            invuln: 0
+          },
+          fireTrap: {
+            x: 520,
+            y: 440,
+            w: 46,
+            h: 40,
+            timer: 0,
+            active: false
+          },
+          boulder: {
+            x: 820,
+            y: 440,
+            r: 26,
+            vx: -2.8,
+            minX: 600,
+            maxX: 840,
+            active: true
+          },
+          exitZone: { x: 880, y: 200, w: 60, h: 80 }
+        };
+      } else if (floorNum === 2) {
+        // Floor 2: Spikes Chandelier (⚙️) -> Piranha Plant Boss (HP 2X 🗡️) -> Tall Tower with Ladder to 3F at Left
+        hero.x = 860;
+        hero.y = 430;
+        hero.facing = -1;
+
+        return {
+          title: '🏰 2층: 쇠가시 샹들리에 & 식인식물',
+          bossLabel: '🪴 식인식물 체력: 2X',
+          platforms: [
+            { x: 0, y: 480, w: 960, h: 60, color: '#332b3d' }, // Ground
+            { x: 60, y: 280, w: 140, h: 200, color: '#272033' }, // Left Tall Tower
+            { x: 380, y: 400, w: 90, h: 18, color: '#554261' },
+            { x: 540, y: 350, w: 90, h: 18, color: '#554261' }
+          ],
+          ladders: [
+            { x: 130, y: 80, w: 36, h: 200 } // Ladder on tower leading to 3F
+          ],
+          boss: {
+            type: 'plant',
+            name: '식인 식물 몬스터',
+            x: 480,
+            y: 396,
+            w: 64,
+            h: 84,
+            hp: 2, // HP: 2X as written in notebook!
+            maxHp: 2,
+            dead: false,
+            invuln: 0,
+            mouthOpen: 0
+          },
+          ceilingChandelier: {
+            x: 720,
+            y: 120,
+            baseY: 120,
+            w: 52,
+            h: 52,
+            vy: 0,
+            state: 'WAIT', // 'WAIT', 'DROP', 'UP'
+            timer: 0
+          },
+          exitZone: { x: 110, y: 60, w: 70, h: 80 }
+        };
+      } else {
+        // Floor 3: Ceiling grate, Golem Boss (HP 5X) in center -> Golden Chalice (🏆) on right!
+        hero.x = 80;
+        hero.y = 430;
+        hero.facing = 1;
+
+        return {
+          title: '🏰 3층 (최상층): 거대 골렘 보스 대결!',
+          bossLabel: '👹 거대 골렘 체력: 5X',
+          platforms: [
+            { x: 0, y: 480, w: 960, h: 60, color: '#422424' }, // Ground
+            { x: 220, y: 360, w: 100, h: 20, color: '#5c3333' },
+            { x: 640, y: 360, w: 100, h: 20, color: '#5c3333' },
+            { x: 840, y: 420, w: 90, h: 60, color: '#6e3c3c' } // Throne platform
+          ],
+          ladders: [],
+          boss: {
+            type: 'golem',
+            name: '거대 골렘 보스',
+            x: 440,
+            y: 280,
+            w: 120,
+            h: 160,
+            hp: 5, // HP: 5X as written in notebook!
+            maxHp: 5,
+            dead: false,
+            invuln: 0,
+            attackTimer: 0,
+            slamPhase: 0
+          },
+          trophy: {
+            x: 875,
+            y: 375,
+            w: 42,
+            h: 46
+          },
+          exitZone: { x: 860, y: 360, w: 70, h: 100 }
+        };
+      }
+    }
+
+    function initGame() {
+      hero.hp = hero.maxHp;
+      floorData = buildFloor(1);
+      gameState = 'PLAYING';
+      updateHud();
+    }
+
+    function restartFloor() {
+      document.getElementById('gameOverScreen').classList.add('hidden');
+      document.getElementById('victoryScreen').classList.add('hidden');
+      hero.hp = hero.maxHp;
+      floorData = buildFloor(currentFloor);
+      gameState = 'PLAYING';
+      updateHud();
+    }
+
+    function restartFullGame() {
+      document.getElementById('gameOverScreen').classList.add('hidden');
+      document.getElementById('victoryScreen').classList.add('hidden');
+      initGame();
+    }
+
+    function updateHud() {
+      // Hearts
+      const heartsContainer = document.getElementById('hudHearts');
+      heartsContainer.innerHTML = '';
+      for (let i = 0; i < hero.maxHp; i++) {
+        const heart = document.createElement('span');
+        heart.className = 'text-base';
+        heart.textContent = i < hero.hp ? '❤️' : '🖤';
+        heartsContainer.appendChild(heart);
+      }
+
+      document.getElementById('hudFloorText').textContent = floorData.title;
+      const b = floorData.boss;
+      document.getElementById('hudBossHpText').textContent = b.dead
+        ? '✓ 보스 처치 완료!'
+        : `${b.name} 체력: ${b.hp}X / ${b.maxHp}X`;
+    }
+
+    // Keyboard Listeners
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) input.left = true;
+      if (['ArrowRight', 'KeyD'].includes(e.code)) input.right = true;
+      if (['ArrowUp', 'KeyW'].includes(e.code)) input.up = true;
+      if (['Space', 'KeyZ', 'KeyX'].includes(e.code)) {
+        triggerAttack();
+        e.preventDefault();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) input.left = false;
+      if (['ArrowRight', 'KeyD'].includes(e.code)) input.right = false;
+      if (['ArrowUp', 'KeyW'].includes(e.code)) input.up = false;
+    });
+
+    // Touch Controls setup
+    function bindTouchButton(elId, onDown, onUp) {
+      const btn = document.getElementById(elId);
+      if (!btn) return;
+      btn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        onDown();
+      }, { passive: false });
+      btn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        onUp();
+      }, { passive: false });
+      btn.addEventListener('touchcancel', (e) => {
+        e.preventDefault();
+        onUp();
+      }, { passive: false });
+      // Mouse fallbacks
+      btn.addEventListener('mousedown', onDown);
+      btn.addEventListener('mouseup', onUp);
+      btn.addEventListener('mouseleave', onUp);
+    }
+
+    bindTouchButton('touchLeft', () => input.left = true, () => input.left = false);
+    bindTouchButton('touchRight', () => input.right = true, () => input.right = false);
+    bindTouchButton('touchJump', () => input.up = true, () => input.up = false);
+    bindTouchButton('touchAttack', () => triggerAttack(), () => {});
+
+    function triggerAttack() {
+      if (hero.isAttacking || hero.attackCooldown > 0) return;
+      hero.isAttacking = true;
+      hero.attackTimer = 14;
+      hero.attackCooldown = 22;
+      playSound('slash');
+
+      // Slash hitbox
+      const slashW = 54;
+      const slashH = 46;
+      hero.slashBox = {
+        x: hero.facing === 1 ? hero.x + hero.width : hero.x - slashW,
+        y: hero.y - 4,
+        w: slashW,
+        h: slashH
+      };
+
+      // Check hit against current boss
+      checkBossHit(hero.slashBox);
+    }
+
+    function checkBossHit(slash) {
+      const b = floorData.boss;
+      if (!b || b.dead || b.invuln > 0) return;
+
+      if (rectsIntersect(slash, { x: b.x, y: b.y, w: b.w, h: b.h })) {
+        b.hp--;
+        b.invuln = 26;
+        playSound('hit');
+        screenShake = 10;
+
+        // Spark particles
+        for (let i = 0; i < 12; i++) {
+          particles.push({
+            x: b.x + b.w / 2,
+            y: b.y + b.h / 2,
+            vx: (Math.random() - 0.5) * 8,
+            vy: (Math.random() - 0.5) * 8,
+            color: '#facc15',
+            life: 18
+          });
+        }
+
+        // Damage Number
+        damageNumbers.push({
+          x: b.x + b.w / 2,
+          y: b.y - 10,
+          text: '-1 HP!',
+          color: '#f43f5e',
+          life: 30
+        });
+
+        if (b.hp <= 0) {
+          b.dead = true;
+          playSound('floor_clear');
+          for (let i = 0; i < 28; i++) {
+            particles.push({
+              x: b.x + b.w / 2,
+              y: b.y + b.h / 2,
+              vx: (Math.random() - 0.5) * 12,
+              vy: (Math.random() - 0.5) * 12,
+              color: '#fbbf24',
+              life: 35
+            });
+          }
+        }
+        updateHud();
+      }
+    }
+
+    function rectsIntersect(r1, r2) {
+      return (
+        r1.x < r2.x + r2.w &&
+        r1.x + r1.w > r2.x &&
+        r1.y < r2.y + r2.h &&
+        r1.y + r1.h > r2.y
+      );
+    }
+
+    function hurtHero(amount) {
+      if (hero.invulnTimer > 0 || gameState !== 'PLAYING') return;
+      hero.hp -= amount;
+      hero.invulnTimer = 55;
+      screenShake = 14;
+      playSound('player_hurt');
+      hero.vy = -6;
+      hero.vx = -hero.facing * 4;
+
+      damageNumbers.push({
+        x: hero.x + hero.width / 2,
+        y: hero.y - 12,
+        text: '앗! -1❤️',
+        color: '#ef4444',
+        life: 32
+      });
+
+      updateHud();
+
+      if (hero.hp <= 0) {
+        gameState = 'GAMEOVER';
+        document.getElementById('gameOverScreen').classList.remove('hidden');
+      }
+    }
+
+    // MAIN GAME UPDATE LOOP
+    function update() {
+      if (gameState !== 'PLAYING') return;
+
+      if (screenShake > 0) screenShake--;
+
+      // Hero attack cooldowns
+      if (hero.attackCooldown > 0) hero.attackCooldown--;
+      if (hero.attackTimer > 0) {
+        hero.attackTimer--;
+        if (hero.attackTimer <= 0) {
+          hero.isAttacking = false;
+          hero.slashBox = null;
+        }
+      }
+      if (hero.invulnTimer > 0) hero.invulnTimer--;
+
+      // Check ladder climb
+      let nearLadder = false;
+      floorData.ladders.forEach((lad) => {
+        if (
+          hero.x + hero.width > lad.x &&
+          hero.x < lad.x + lad.w &&
+          hero.y + hero.height > lad.y &&
+          hero.y < lad.y + lad.h
+        ) {
+          nearLadder = true;
+        }
+      });
+
+      // Horizontal movement
+      const moveSpeed = 4.2;
+      if (input.left) {
+        hero.vx = -moveSpeed;
+        hero.facing = -1;
+      } else if (input.right) {
+        hero.vx = moveSpeed;
+        hero.facing = 1;
+      } else {
+        hero.vx *= 0.65;
+        if (Math.abs(hero.vx) < 0.1) hero.vx = 0;
+      }
+
+      // Vertical movement / Ladder / Jump
+      if (nearLadder && input.up) {
+        hero.onLadder = true;
+        hero.vy = -3.8;
+      } else if (nearLadder && Math.abs(hero.vy) > 0.1 && hero.onLadder) {
+        hero.vy = 0;
+      } else {
+        hero.onLadder = false;
+        if (input.up && hero.onGround) {
+          hero.vy = -11.5;
+          hero.onGround = false;
+          playSound('jump');
+        }
+      }
+
+      // Gravity
+      if (!hero.onLadder) {
+        hero.vy += 0.58;
+        if (hero.vy > 14) hero.vy = 14;
+      }
+
+      // Position update
+      hero.x += hero.vx;
+      hero.y += hero.vy;
+
+      // Platform Collisions
+      hero.onGround = false;
+      floorData.platforms.forEach((p) => {
+        // Landing on top of platform
+        if (
+          hero.x + hero.width > p.x &&
+          hero.x < p.x + p.w &&
+          hero.y + hero.height >= p.y &&
+          hero.y + hero.height - hero.vy <= p.y + 12 &&
+          hero.vy >= 0
+        ) {
+          hero.y = p.y - hero.height;
+          hero.vy = 0;
+          hero.onGround = true;
+        }
+      });
+
+      // Clamp hero within screen
+      if (hero.x < 10) hero.x = 10;
+      if (hero.x + hero.width > WIDTH - 10) hero.x = WIDTH - 10 - hero.width;
+
+      // Update Floor 1 Elements
+      if (currentFloor === 1) {
+        // Crocodile Boss
+        const croc = floorData.boss;
+        if (!croc.dead) {
+          if (croc.invuln > 0) croc.invuln--;
+          croc.x += croc.vx;
+          if (croc.x < croc.minX || croc.x > croc.maxX) croc.vx *= -1;
+
+          // Hurt player if touches crocodile
+          if (rectsIntersect({ x: hero.x, y: hero.y, w: hero.width, h: hero.height }, croc)) {
+            hurtHero(1);
+          }
+        }
+
+        // Fire trap timer
+        const fire = floorData.fireTrap;
+        fire.timer = (fire.timer + 1) % 150;
+        fire.active = fire.timer > 85;
+        if (fire.active) {
+          const flameArea = { x: fire.x - 4, y: fire.y - 48, w: fire.w + 8, h: 54 };
+          if (rectsIntersect({ x: hero.x, y: hero.y, w: hero.width, h: hero.height }, flameArea)) {
+            hurtHero(1);
+          }
+        }
+
+        // Rolling Boulder
+        const bld = floorData.boulder;
+        bld.x += bld.vx;
+        if (bld.x < bld.minX) {
+          bld.x = bld.maxX;
+        }
+        // Circle vs Rect collision
+        const bldBox = { x: bld.x - bld.r + 4, y: bld.y - bld.r + 4, w: bld.r * 2 - 8, h: bld.r * 2 - 8 };
+        if (rectsIntersect({ x: hero.x, y: hero.y, w: hero.width, h: hero.height }, bldBox)) {
+          hurtHero(1);
+        }
+
+        // Check Exit to 2F (Must defeat crocodile or reach ladder)
+        if (croc.dead && rectsIntersect({ x: hero.x, y: hero.y, w: hero.width, h: hero.height }, floorData.exitZone)) {
+          playSound('floor_clear');
+          floorData = buildFloor(2);
+          updateHud();
+        }
+      }
+
+      // Update Floor 2 Elements
+      if (currentFloor === 2) {
+        const plant = floorData.boss;
+        if (!plant.dead) {
+          if (plant.invuln > 0) plant.invuln--;
+          plant.mouthOpen = Math.sin(Date.now() * 0.007) * 0.5 + 0.5;
+          if (rectsIntersect({ x: hero.x, y: hero.y, w: hero.width, h: hero.height }, plant)) {
+            hurtHero(1);
+          }
+        }
+
+        // Ceiling chandelier drop trap
+        const ch = floorData.ceilingChandelier;
+        ch.timer++;
+        const dist = Math.abs((hero.x + hero.width / 2) - (ch.x + ch.w / 2));
+        if (ch.state === 'WAIT' && dist < 110) {
+          ch.state = 'DROP';
+          ch.vy = 6;
+        } else if (ch.state === 'DROP') {
+          ch.y += ch.vy;
+          if (ch.y > 420) {
+            ch.y = 420;
+            ch.state = 'UP';
+          }
+        } else if (ch.state === 'UP') {
+          ch.y -= 1.6;
+          if (ch.y <= ch.baseY) {
+            ch.y = ch.baseY;
+            ch.state = 'WAIT';
+          }
+        }
+        if (rectsIntersect({ x: hero.x, y: hero.y, w: hero.width, h: hero.height }, ch)) {
+          hurtHero(1);
+        }
+
+        // Check Exit to 3F
+        if (plant.dead && rectsIntersect({ x: hero.x, y: hero.y, w: hero.width, h: hero.height }, floorData.exitZone)) {
+          playSound('floor_clear');
+          floorData = buildFloor(3);
+          updateHud();
+        }
+      }
+
+      // Update Floor 3 Elements (Golem Boss & Golden Chalice)
+      if (currentFloor === 3) {
+        const golem = floorData.boss;
+        if (!golem.dead) {
+          if (golem.invuln > 0) golem.invuln--;
+          golem.attackTimer = (golem.attackTimer + 1) % 180;
+          golem.slamPhase = Math.sin(golem.attackTimer * 0.05);
+
+          // Slam ground
+          if (golem.attackTimer === 130) {
+            screenShake = 16;
+            playSound('hit');
+            // Shockwave on ground if player is on ground near golem
+            if (hero.onGround && Math.abs(hero.x - golem.x) < 220) {
+              hurtHero(1);
+            }
+          }
+
+          if (rectsIntersect({ x: hero.x, y: hero.y, w: hero.width, h: hero.height }, golem)) {
+            hurtHero(1);
+          }
+        }
+
+        // If golem defeated, exit zone / trophy wins the game!
+        if (golem.dead && rectsIntersect({ x: hero.x, y: hero.y, w: hero.width, h: hero.height }, floorData.exitZone)) {
+          gameState = 'VICTORY';
+          playSound('victory');
+          document.getElementById('victoryScreen').classList.remove('hidden');
+        }
+      }
+
+      // Particles update
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.life--;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      // Damage Numbers update
+      for (let i = damageNumbers.length - 1; i >= 0; i--) {
+        const dn = damageNumbers[i];
+        dn.y -= 0.8;
+        dn.life--;
+        if (dn.life <= 0) damageNumbers.splice(i, 1);
+      }
+    }
+
+    // MAIN RENDER LOOP
+    function draw() {
+      ctx.save();
+      if (screenShake > 0) {
+        const sx = (Math.random() - 0.5) * screenShake;
+        const sy = (Math.random() - 0.5) * screenShake;
+        ctx.translate(sx, sy);
+      }
+
+      // Dark dungeon brick background
+      ctx.fillStyle = '#0c0d14';
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+      // Background dungeon arches & wall bricks
+      ctx.strokeStyle = '#1b1b28';
+      ctx.lineWidth = 2;
+      for (let x = 0; x < WIDTH; x += 80) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, HEIGHT);
+        ctx.stroke();
+      }
+      for (let y = 0; y < HEIGHT; y += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(WIDTH, y);
+        ctx.stroke();
+      }
+
+      // Platforms
+      floorData.platforms.forEach((p) => {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.fillStyle = '#221a16';
+        ctx.fillRect(p.x, p.y, p.w, 5); // Platform top rim
+      });
+
+      // Ladders
+      floorData.ladders.forEach((lad) => {
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(lad.x, lad.y, lad.w, lad.h);
+        for (let y = lad.y + 16; y < lad.y + lad.h; y += 20) {
+          ctx.beginPath();
+          ctx.moveTo(lad.x, y);
+          ctx.lineTo(lad.x + lad.w, y);
+          ctx.stroke();
+        }
+      });
+
+      // Render Floor 1 specific items
+      if (currentFloor === 1) {
+        // Crocodile Boss
+        const croc = floorData.boss;
+        if (!croc.dead) {
+          ctx.fillStyle = croc.invuln % 4 > 2 ? '#ffffff' : '#15803d';
+          // Body
+          ctx.fillRect(croc.x, croc.y + 12, croc.w - 18, croc.h - 12);
+          // Head / Snout
+          const facing = croc.vx > 0 ? 1 : -1;
+          const snoutX = facing === 1 ? croc.x + croc.w - 22 : croc.x - 8;
+          ctx.fillRect(snoutX, croc.y + 18, 26, 20);
+          // Sharp teeth
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(snoutX + 4, croc.y + 24, 18, 4);
+          // Red Eye
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(snoutX + (facing === 1 ? 6 : 14), croc.y + 14, 5, 5);
+
+          // Boss HP tag
+          drawHpBar(croc.x, croc.y - 12, croc.w, croc.hp, croc.maxHp, '3X 악어');
+        } else {
+          // Cleared barrier text
+          ctx.fillStyle = '#22c55e';
+          ctx.font = 'bold 13px sans-serif';
+          ctx.fillText('✓ 악어 퇴치 완료! 사다리로 오르세요!', 640, 260);
+        }
+
+        // Fire trap
+        const fire = floorData.fireTrap;
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(fire.x, fire.y, fire.w, fire.h);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(fire.x + 8, fire.y + 4, fire.w - 16, 12);
+        if (fire.active) {
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.moveTo(fire.x + 4, fire.y);
+          ctx.lineTo(fire.x + fire.w / 2, fire.y - 55);
+          ctx.lineTo(fire.x + fire.w - 4, fire.y);
+          ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.moveTo(fire.x + 10, fire.y);
+          ctx.lineTo(fire.x + fire.w / 2, fire.y - 35);
+          ctx.lineTo(fire.x + fire.w - 10, fire.y);
+          ctx.fill();
+        }
+
+        // Rolling Boulder
+        const bld = floorData.boulder;
+        ctx.save();
+        ctx.translate(bld.x, bld.y);
+        ctx.fillStyle = '#78716c';
+        ctx.beginPath();
+        ctx.arc(0, 0, bld.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#44403c';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.fillStyle = '#292524';
+        ctx.beginPath();
+        ctx.arc(-6, -6, 5, 0, Math.PI * 2);
+        ctx.arc(8, 6, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Render Floor 2 specific items
+      if (currentFloor === 2) {
+        // Ceiling Chandelier
+        const ch = floorData.ceilingChandelier;
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(ch.x + ch.w / 2, 0);
+        ctx.lineTo(ch.x + ch.w / 2, ch.y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(ch.x, ch.y, ch.w, ch.h);
+        // Spikes on chandelier
+        ctx.fillStyle = '#ef4444';
+        for (let i = 0; i < ch.w; i += 12) {
+          ctx.beginPath();
+          ctx.moveTo(ch.x + i, ch.y + ch.h);
+          ctx.lineTo(ch.x + i + 6, ch.y + ch.h + 16);
+          ctx.lineTo(ch.x + i + 12, ch.y + ch.h);
+          ctx.fill();
+        }
+
+        // Piranha Plant Boss
+        const plant = floorData.boss;
+        if (!plant.dead) {
+          ctx.fillStyle = plant.invuln % 4 > 2 ? '#ffffff' : '#16a34a';
+          // Stem
+          ctx.fillRect(plant.x + 24, plant.y + 30, 16, 54);
+          // Big Head
+          ctx.fillStyle = plant.invuln % 4 > 2 ? '#ffffff' : '#dc2626';
+          ctx.beginPath();
+          ctx.arc(plant.x + 32, plant.y + 24, 30, 0, Math.PI * 2);
+          ctx.fill();
+          // Spots
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(plant.x + 20, plant.y + 14, 6, 0, Math.PI * 2);
+          ctx.arc(plant.x + 44, plant.y + 16, 7, 0, Math.PI * 2);
+          ctx.fill();
+          // Chomp Mouth
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(plant.x + 32, plant.y + 24, 20, 0.2 * Math.PI, 0.8 * Math.PI);
+          ctx.fill();
+
+          drawHpBar(plant.x, plant.y - 12, plant.w, plant.hp, plant.maxHp, '2X 식인식물');
+        } else {
+          ctx.fillStyle = '#22c55e';
+          ctx.font = 'bold 13px sans-serif';
+          ctx.fillText('✓ 식물 격파 완료! 왼쪽 타워 사다리로!', 220, 220);
+        }
+      }
+
+      // Render Floor 3 specific items (Golem Boss & Golden Chalice)
+      if (currentFloor === 3) {
+        const golem = floorData.boss;
+        if (!golem.dead) {
+          ctx.fillStyle = golem.invuln % 4 > 2 ? '#ffffff' : '#57534e';
+          // Body
+          ctx.fillRect(golem.x + 20, golem.y + 40, golem.w - 40, golem.h - 40);
+          // Head & Horns
+          ctx.fillRect(golem.x + 30, golem.y, golem.w - 60, 42);
+          ctx.fillStyle = '#b91c1c';
+          ctx.fillRect(golem.x + 24, golem.y - 12, 10, 16);
+          ctx.fillRect(golem.x + golem.w - 34, golem.y - 12, 10, 16);
+          // Cyclops Glowing Eye
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          ctx.arc(golem.x + golem.w / 2, golem.y + 22, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(golem.x + golem.w / 2 - 3, golem.y + 16, 6, 12);
+
+          // Giant Slamming Arms
+          ctx.fillStyle = '#44403c';
+          const leftArmY = golem.y + 50 + golem.slamPhase * 24;
+          const rightArmY = golem.y + 50 - golem.slamPhase * 24;
+          ctx.fillRect(golem.x - 22, leftArmY, 32, 60);
+          ctx.fillRect(golem.x + golem.w - 10, rightArmY, 32, 60);
+
+          drawHpBar(golem.x, golem.y - 20, golem.w, golem.hp, golem.maxHp, '5X 거대 골렘');
+        } else {
+          // Trophy Golden Chalice shines!
+          const tr = floorData.trophy;
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(tr.x + 8, tr.y, tr.w - 16, 22);
+          ctx.fillRect(tr.x + 16, tr.y + 22, 10, 16);
+          ctx.fillRect(tr.x + 6, tr.y + 38, tr.w - 12, 8);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText('✨ 탈출!', tr.x - 2, tr.y - 10);
+        }
+      }
+
+      // Draw Hero (Prince)
+      if (hero.invulnTimer % 4 < 2) {
+        ctx.save();
+        ctx.translate(hero.x + hero.width / 2, hero.y);
+        ctx.scale(hero.facing, 1);
+
+        // White Tunic body
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-10, 12, 20, 24);
+        // Red Sash
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-11, 24, 22, 6);
+        // Head / Turban
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(0, 8, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#eab308';
+        ctx.fillRect(-9, 4, 18, 5);
+        // Eyes
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(2, 6, 3, 3);
+        // Legs / Pants
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-8, 36, 6, 12);
+        ctx.fillRect(2, 36, 6, 12);
+
+        // Sword in hand
+        ctx.fillStyle = '#cbd5e1';
+        if (hero.isAttacking) {
+          ctx.save();
+          ctx.rotate(0.4);
+          ctx.fillRect(10, 8, 38, 5); // Extended slash
+          ctx.fillStyle = '#eab308';
+          ctx.fillRect(8, 6, 4, 9);
+          ctx.restore();
+        } else {
+          ctx.fillRect(8, 18, 16, 4);
+          ctx.fillStyle = '#eab308';
+          ctx.fillRect(6, 17, 3, 6);
+        }
+
+        ctx.restore();
+      }
+
+      // Draw Sword Slash Swoosh FX
+      if (hero.slashBox) {
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.45)';
+        ctx.beginPath();
+        ctx.arc(
+          hero.facing === 1 ? hero.x + hero.width + 12 : hero.x - 12,
+          hero.y + 20,
+          28,
+          -0.4 * Math.PI,
+          0.4 * Math.PI,
+          hero.facing === -1
+        );
+        ctx.fill();
+      }
+
+      // Particles
+      particles.forEach((pt) => {
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x, pt.y, 4, 4);
+      });
+
+      // Damage Numbers
+      damageNumbers.forEach((dn) => {
+        ctx.fillStyle = dn.color;
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillText(dn.text, dn.x, dn.y);
+      });
+
+      ctx.restore();
+    }
+
+    function drawHpBar(x, y, w, current, max, label) {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(x, y, w, 8);
+      const ratio = Math.max(0, current / max);
+      ctx.fillStyle = ratio > 0.4 ? '#ef4444' : '#f59e0b';
+      ctx.fillRect(x + 1, y + 1, (w - 2) * ratio, 6);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText(`${label} [${current}/${max}]`, x, y - 4);
+    }
+
+    // Animation Loop
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // Launch game on page load
+    initGame();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
