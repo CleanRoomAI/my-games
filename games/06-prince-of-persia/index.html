@@ -330,6 +330,7 @@
       left: false,
       right: false,
       up: false,
+      down: false,
       attack: false,
       attackCooldown: 0
     };
@@ -436,11 +437,12 @@
           platforms: [
             { x: 0, y: 480, w: 960, h: 60, color: '#332b3d' }, // Ground
             { x: 60, y: 280, w: 140, h: 200, color: '#272033' }, // Left Tall Tower
+            { x: 230, y: 340, w: 80, h: 18, color: '#554261' }, // Stepping stone platform
             { x: 380, y: 400, w: 90, h: 18, color: '#554261' },
             { x: 540, y: 350, w: 90, h: 18, color: '#554261' }
           ],
           ladders: [
-            { x: 130, y: 80, w: 36, h: 200 } // Ladder on tower leading to 3F
+            { x: 115, y: 45, w: 42, h: 435 } // Ladder goes from ground (480) all the way up to 3F exit (45)!
           ],
           boss: {
             type: 'plant',
@@ -465,7 +467,7 @@
             state: 'WAIT', // 'WAIT', 'DROP', 'UP'
             timer: 0
           },
-          exitZone: { x: 110, y: 60, w: 70, h: 80 }
+          exitZone: { x: 70, y: 30, w: 130, h: 120 }
         };
       } else {
         // Floor 3: Ceiling grate, Golem Boss (HP 5X) in center -> Golden Chalice (🏆) on right!
@@ -553,6 +555,7 @@
       if (['ArrowLeft', 'KeyA'].includes(e.code)) input.left = true;
       if (['ArrowRight', 'KeyD'].includes(e.code)) input.right = true;
       if (['ArrowUp', 'KeyW'].includes(e.code)) input.up = true;
+      if (['ArrowDown', 'KeyS'].includes(e.code)) input.down = true;
       if (['Space', 'KeyZ', 'KeyX'].includes(e.code)) {
         triggerAttack();
         e.preventDefault();
@@ -563,6 +566,7 @@
       if (['ArrowLeft', 'KeyA'].includes(e.code)) input.left = false;
       if (['ArrowRight', 'KeyD'].includes(e.code)) input.right = false;
       if (['ArrowUp', 'KeyW'].includes(e.code)) input.up = false;
+      if (['ArrowDown', 'KeyS'].includes(e.code)) input.down = false;
     });
 
     // Touch Controls setup
@@ -717,10 +721,10 @@
       let nearLadder = false;
       floorData.ladders.forEach((lad) => {
         if (
-          hero.x + hero.width > lad.x &&
-          hero.x < lad.x + lad.w &&
-          hero.y + hero.height > lad.y &&
-          hero.y < lad.y + lad.h
+          hero.x + hero.width > lad.x - 10 &&
+          hero.x < lad.x + lad.w + 10 &&
+          hero.y + hero.height >= lad.y &&
+          hero.y <= lad.y + lad.h + 10
         ) {
           nearLadder = true;
         }
@@ -743,7 +747,10 @@
       if (nearLadder && input.up) {
         hero.onLadder = true;
         hero.vy = -3.8;
-      } else if (nearLadder && Math.abs(hero.vy) > 0.1 && hero.onLadder) {
+      } else if (nearLadder && input.down) {
+        hero.onLadder = true;
+        hero.vy = 3.8;
+      } else if (nearLadder && hero.onLadder) {
         hero.vy = 0;
       } else {
         hero.onLadder = false;
@@ -1092,6 +1099,9 @@
           ctx.fillStyle = '#22c55e';
           ctx.font = 'bold 13px sans-serif';
           ctx.fillText('✓ 식물 격파 완료! 왼쪽 타워 사다리로!', 220, 220);
+          ctx.fillStyle = '#fde047';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.fillText('⬆️ 3층으로', 105, 36);
         }
       }
 
