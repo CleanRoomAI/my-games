@@ -1,0 +1,2114 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>8호 게임: ANiMOll GAME - 공책에서 다크 네온으로 각성하는 대난투!</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0b0a14;
+      --foreground: #f8fafc;
+      --card: #151326;
+      --border: #3d3166;
+      --muted-foreground: #a59bc4;
+    }
+    body {
+      background-color: var(--background);
+      color: var(--foreground);
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .touch-btn {
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .touch-btn:active {
+      transform: scale(0.92);
+      filter: brightness(1.22);
+    }
+    .pick-card {
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .pick-card:hover {
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body class="min-h-screen p-2 md:p-4 flex flex-col items-center">
+  <div class="w-full max-w-5xl space-y-3">
+
+    <!-- Top Navigation Bar -->
+    <div class="flex items-center justify-between flex-wrap gap-2">
+      <a href="../../index.html" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition">
+        <span>🏠 게임 연구소 목록으로</span>
+      </a>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="cycleThemeMode()" id="themeBtn" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-purple-500/20 text-purple-200 border border-purple-400/40 hover:bg-purple-500/30 transition">
+          🎨 테마: 자동(공책→네온)
+        </button>
+        <button onclick="toggleSound()" id="soundBtn" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 hover:text-white transition">
+          🔊 사운드 ON
+        </button>
+        <button onclick="toggleSketchModal(true)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-amber-400 text-slate-950 hover:bg-amber-300 transition">
+          <span>🎨 내 원작 설계도 그림 (2장) 보기</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Header Banner -->
+    <header class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-3.5 sm:p-4 shadow-lg flex flex-col md:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400/25 to-fuchsia-500/25 border-2 border-amber-400/60 flex items-center justify-center text-2xl shrink-0 shadow-inner">
+          🐼🔥
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-0.5 text-xs font-black rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40">
+              8호 작품 · 공책 손그림 ➔ 다크 네온 각성!
+            </span>
+            <span class="text-xs text-[var(--muted-foreground)] font-semibold">
+              절벽 기둥 아레나 보스 러시
+            </span>
+          </div>
+          <h1 class="text-lg md:text-xl font-black tracking-tight flex items-center gap-2 flex-wrap mt-0.5">
+            <span>ANiMOll GAME</span>
+            <span class="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/30">
+              🐔피1 · 🐼피5 · 🐒피7 · 🔥황금닭 피11
+            </span>
+          </h1>
+        </div>
+      </div>
+
+      <!-- Quick Controls Summary -->
+      <div class="text-xs text-slate-300 bg-slate-950/80 px-3.5 py-2 rounded-xl border border-purple-900/60 flex flex-wrap items-center gap-2.5">
+        <span>⌨️ <strong>이동</strong>: ← →</span>
+        <span>⬆️ <strong>점프</strong>: ↑</span>
+        <span>⚔️ <strong>주무기</strong>: 스페이스</span>
+        <span>🍄 <strong>독버섯(1회)</strong>: E / Shift</span>
+      </div>
+    </header>
+
+    <!-- Canvas Game Wrapper -->
+    <div class="relative bg-[#070610] border-2 border-amber-400/50 rounded-2xl shadow-2xl overflow-hidden flex flex-col items-center justify-center">
+
+      <!-- Top HUD -->
+      <div class="w-full bg-slate-950/95 border-b border-purple-500/30 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-black">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span id="hudCharBadge" class="px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/40">Oik</span>
+          <div id="hudHearts" class="flex items-center gap-0.5" title="주인공 체력"></div>
+          <span class="text-slate-600">|</span>
+          <span id="hudThemeBadge" class="text-amber-300">📓 공책 스케치 모드</span>
+        </div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span id="hudWeaponStatus" class="text-cyan-300">⛓️ 쇠사슬 펀치</span>
+          <span id="hudMushroomStatus" class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">🍄 독버섯 1/1</span>
+          <span id="hudEnemyStatus" class="text-rose-300">남은 적: 5 · 🔥황금닭 11</span>
+          <button onclick="openLoadoutOverlay()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700 text-[11px] transition">
+            🔄 캐릭터/무기 변경
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Game Canvas + Overlays -->
+      <div class="relative w-full aspect-[16/9] min-h-[380px] max-h-[70vh] bg-[#f5f1e4] flex items-center justify-center overflow-hidden">
+        <canvas id="gameCanvas" width="960" height="540" class="w-full h-full object-contain"></canvas>
+
+        <!-- PRE-BATTLE LOADOUT OVERLAY -->
+        <div id="loadoutOverlay" class="absolute inset-0 bg-slate-950/92 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto z-30 flex flex-col justify-between gap-3">
+          <div class="text-center space-y-0.5">
+            <div class="inline-block px-3 py-0.5 rounded-full text-[11px] font-black bg-amber-400 text-slate-950">
+              ⚔️ 아레나 보스 러시 준비
+            </div>
+            <h2 class="text-lg sm:text-xl font-black text-white">캐릭터와 주무기를 고르고 절벽 아레나로 출격하세요!</h2>
+            <p class="text-[11px] text-slate-300">공책 손그림으로 시작해서, 전투가 치열해지면 <strong class="text-fuchsia-300">⚡ 다크 네온</strong>으로 각성합니다!</p>
+          </div>
+
+          <!-- Step 1: Choose 1 of 5 Characters -->
+          <div class="space-y-1.5">
+            <div class="text-xs font-black text-sky-300">1️⃣ 캐릭터 선택 (5명 중 1명)</div>
+            <div id="charGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+          </div>
+
+          <!-- Step 2: Choose 1 of 3 Primary Weapons + Info on Universal 1-Use Poison Mushroom -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between flex-wrap gap-1">
+              <span class="text-xs font-black text-amber-300">2️⃣ 주무기 선택 (3종 중 1개)</span>
+              <span class="text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 px-2 py-0.5 rounded-full">
+                🍄 보너스: 모든 캐릭터 [독버섯] 1회 필살기 기본 휴대!
+              </span>
+            </div>
+            <div id="weaponGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+          </div>
+
+          <div class="flex items-center justify-center pt-1">
+            <button onclick="startBattleFromLoadout()" class="px-8 py-3 rounded-2xl font-black text-sm bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 text-slate-950 shadow-xl hover:brightness-110 transition transform active:scale-95">
+              ⚔️ 아레나 출격! (전투 시작)
+            </button>
+          </div>
+        </div>
+
+        <!-- GAME OVER OVERLAY -->
+        <div id="gameOverScreen" class="hidden absolute inset-0 bg-black/85 flex flex-col items-center justify-center p-4 text-center space-y-3 z-20">
+          <div class="text-5xl animate-bounce">💥</div>
+          <h2 class="text-2xl font-black text-rose-400">캐릭터가 쓰러졌어요!</h2>
+          <p class="text-xs text-slate-300 max-w-md">
+            절벽 사이를 점프로 넘고, 황금닭의 불꽃과 빠른 원숭이를 피해 독버섯 필살기를 적중시켜 보세요!
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <button onclick="restartSameLoadout()" class="px-6 py-2.5 rounded-xl font-black text-xs bg-rose-500 hover:bg-rose-400 text-white shadow-lg transition">
+              🔄 같은 조합으로 바로 재도전
+            </button>
+            <button onclick="openLoadoutOverlay()" class="px-5 py-2.5 rounded-xl font-black text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">
+              🎭 캐릭터/무기 다시 고르기
+            </button>
+          </div>
+        </div>
+
+        <!-- VICTORY OVERLAY -->
+        <div id="victoryScreen" class="hidden absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-4 text-center space-y-3 z-20">
+          <div class="text-6xl animate-bounce">🏆🔥👑</div>
+          <h2 class="text-2xl sm:text-3xl font-black text-amber-300">ANiMOll GAME 아레나 완전 제패!!</h2>
+          <p id="victoryDetailText" class="text-xs sm:text-sm text-slate-200 max-w-md">
+            닭(피1), 판다(피5), 원숭이(피7), 그리고 불 뿜는 황금닭(피11)까지 모두 물리쳤습니다!
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <button onclick="restartSameLoadout()" class="px-6 py-2.5 rounded-xl font-black text-xs bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-lg transition">
+              🔄 한 판 더 하기
+            </button>
+            <button onclick="openLoadoutOverlay()" class="px-5 py-2.5 rounded-xl font-black text-xs bg-fuchsia-500 hover:bg-fuchsia-400 text-slate-950 shadow-lg transition">
+              🎭 다른 캐릭터/무기로 도전
+            </button>
+            <a href="../../index.html" class="px-5 py-2.5 rounded-xl font-black text-xs bg-slate-800 text-white border border-slate-700 hover:bg-slate-700 transition">
+              🏠 게임 연구소로
+            </a>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Mobile Touch Controls -->
+      <div class="w-full bg-slate-950/95 border-t border-purple-900/50 p-2 sm:p-3 flex items-center justify-between gap-2">
+        <!-- Left: Move -->
+        <div class="flex items-center gap-2">
+          <button id="touchLeft" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-800 border-2 border-purple-500/50 active:bg-amber-500/30 flex items-center justify-center text-2xl font-black text-white shadow-lg">
+            ◀
+          </button>
+          <button id="touchRight" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-800 border-2 border-purple-500/50 active:bg-amber-500/30 flex items-center justify-center text-2xl font-black text-white shadow-lg">
+            ▶
+          </button>
+        </div>
+
+        <div class="text-center text-[10px] text-slate-400 hidden md:block">
+          머신건 사용 시 <strong>↑(점프)</strong>와 함께 쏘면 하늘의 황금닭을 맞추기 쉬워집니다!
+        </div>
+
+        <!-- Right: Jump, Primary Attack, 1-Time Poison Mushroom -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button id="touchJump" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-indigo-600/80 border-2 border-indigo-400 active:bg-indigo-500 flex flex-col items-center justify-center text-white shadow-lg">
+            <span class="text-xl leading-none">▲</span>
+            <span class="text-[9px] font-black mt-0.5">점프</span>
+          </button>
+          <button id="touchAttack" class="touch-btn w-16 h-14 sm:w-20 sm:h-16 rounded-2xl bg-gradient-to-br from-amber-500 to-rose-600 border-2 border-amber-300 flex flex-col items-center justify-center text-white shadow-lg">
+            <span id="touchAttackIcon" class="text-xl leading-none">⛓️</span>
+            <span class="text-[10px] font-black mt-0.5">공격</span>
+          </button>
+          <button id="touchMushroom" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-emerald-600/90 border-2 border-emerald-300 flex flex-col items-center justify-center text-white shadow-lg disabled:opacity-35 disabled:grayscale">
+            <span class="text-xl leading-none">🍄</span>
+            <span class="text-[9px] font-black mt-0.5">독버섯</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Original Rules & Encyclopedia -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2">
+      <div class="text-xs font-black text-amber-300 flex items-center gap-1.5">
+        <span>📜</span>
+        <span>수석 디자이너의 공식 <ANiMOll GAME> 노트 도감</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-300 leading-relaxed">
+        <div class="bg-slate-950/60 p-2.5 rounded-xl border border-purple-900/50 space-y-1">
+          <strong class="text-sky-300">🎭 5명의 개성 만점 캐릭터</strong>
+          <p class="text-[11px] text-slate-400">
+            <strong>Oik</strong>(체력+2), <strong>MONK</strong>(빠른 속도), <strong>Allik</strong>(쿨타임 단축), <strong>toky</strong>(높은 2단 점프), <strong>Aluk</strong>(공격력 +0.5 강화)!
+          </p>
+        </div>
+        <div class="bg-slate-950/60 p-2.5 rounded-xl border border-purple-900/50 space-y-1">
+          <strong class="text-amber-300">⚔️ 4종 무기 & 🍄 1회용 독버섯</strong>
+          <p class="text-[11px] text-slate-400">
+            <strong>쇠사슬 펀치</strong>(가시 철구 2개), <strong>머신건(New)</strong>(고속 연사), <strong>실폭탄</strong>("실인 줄 알았지? 폭탄이다!"), 그리고 <strong>독버섯</strong>(1회용 맹독!)
+          </p>
+        </div>
+        <div class="bg-slate-950/60 p-2.5 rounded-xl border border-purple-900/50 space-y-1">
+          <strong class="text-rose-300">🐾 절벽 기둥의 4종 동물 & 각성</strong>
+          <p class="text-[11px] text-slate-400">
+            <strong>닭(피1)</strong>·<strong>판다(피5)</strong>·<strong>원숭이(피7)</strong>·날아다니며 불 뿜는 <strong>황금닭(피11)</strong>! 전투 중반부터 <strong>공책 ➔ 다크 네온</strong>으로 각성합니다!
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Original Sketch Modal (Page 1 & Page 2) -->
+  <div id="sketchModal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4 overflow-y-auto" onclick="toggleSketchModal(false)">
+    <div class="bg-slate-900 border-2 border-amber-400 rounded-3xl max-w-4xl w-full p-4 space-y-3 my-auto" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black text-amber-300">🎨 <ANiMOll GAME> 원작 노트 설계도 (1페이지 & 2페이지)</h3>
+        <button onclick="toggleSketchModal(false)" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">닫기 ✕</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="space-y-1 text-center">
+          <div class="text-xs font-bold text-slate-300">📄 1페이지: 캐릭터 5명 & 무기 4종 (쇠사슬 펀치, 독버섯, 머신건, 실폭탄)</div>
+          <img src="sketch.jpg" alt="ANiMOll GAME 스케치 1" class="w-full rounded-2xl border border-slate-700 max-h-[65vh] object-contain mx-auto" />
+        </div>
+        <div class="space-y-1 text-center">
+          <div class="text-xs font-bold text-slate-300">📄 2페이지: 적 4종 (판다, 원숭이, 닭, 황금닭) & 절벽 기둥 장소</div>
+          <img src="sketch2.jpg" alt="ANiMOll GAME 스케치 2" class="w-full rounded-2xl border border-slate-700 max-h-[65vh] object-contain mx-auto" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleSketchModal(show) {
+      document.getElementById('sketchModal').classList.toggle('hidden', !show);
+    }
+
+    // --- Web Audio Synthesizer ---
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundBtn').textContent = soundEnabled ? '🔊 사운드 ON' : '🔇 사운드 OFF';
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        const tone = (oscType, fStart, fEnd, dur, vol, delay = 0) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = oscType;
+          osc.frequency.setValueAtTime(fStart, now + delay);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, fEnd), now + delay + dur);
+          gain.gain.setValueAtTime(vol, now + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur + 0.01);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + delay);
+          osc.stop(now + delay + dur + 0.02);
+        };
+
+        if (type === 'chain') {
+          tone('sawtooth', 320, 140, 0.12, 0.16);
+          tone('triangle', 520, 280, 0.09, 0.12, 0.03);
+        } else if (type === 'gun') {
+          tone('square', 780, 210, 0.06, 0.11);
+        } else if (type === 'reload') {
+          tone('triangle', 420, 620, 0.07, 0.12);
+          tone('triangle', 620, 880, 0.08, 0.12, 0.08);
+        } else if (type === 'bomb_throw') {
+          tone('sine', 340, 680, 0.11, 0.14);
+        } else if (type === 'bomb_boom') {
+          tone('sawtooth', 160, 38, 0.34, 0.28);
+          tone('square', 240, 55, 0.25, 0.2, 0.03);
+        } else if (type === 'mushroom') {
+          tone('sine', 520, 940, 0.14, 0.18);
+          tone('triangle', 380, 740, 0.14, 0.14, 0.07);
+        } else if (type === 'poison_tick') {
+          tone('sine', 420, 320, 0.08, 0.09);
+        } else if (type === 'fireball') {
+          tone('sawtooth', 460, 180, 0.14, 0.12);
+        } else if (type === 'jump') {
+          tone('sine', 280, 620, 0.11, 0.15);
+        } else if (type === 'hurt') {
+          tone('sawtooth', 190, 48, 0.26, 0.24);
+        } else if (type === 'hit') {
+          tone('square', 340, 110, 0.09, 0.14);
+        } else if (type === 'enemy_die') {
+          tone('sawtooth', 440, 95, 0.22, 0.2);
+          tone('triangle', 620, 980, 0.14, 0.14, 0.06);
+        } else if (type === 'awaken') {
+          [261.63, 329.63, 392.0, 523.25, 659.25, 783.99].forEach((f, i) => {
+            tone('sawtooth', f, f * 1.05, 0.22, 0.13, i * 0.07);
+          });
+        } else if (type === 'victory') {
+          [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
+            tone('triangle', f, f, 0.34, 0.2, i * 0.1);
+          });
+        }
+      } catch (e) {}
+    }
+
+    // --- Color Blending Utilities (Notebook Paper -> Dark Neon Awakening) ---
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean, 16);
+      return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+    }
+    function lerpColor(hexA, hexB, t) {
+      const clamped = Math.max(0, Math.min(1, t));
+      const a = hexToRgb(hexA);
+      const b = hexToRgb(hexB);
+      const r = Math.round(a[0] + (b[0] - a[0]) * clamped);
+      const g = Math.round(a[1] + (b[1] - a[1]) * clamped);
+      const bl = Math.round(a[2] + (b[2] - a[2]) * clamped);
+      return `rgb(${r},${g},${bl})`;
+    }
+
+    // --- Game Definitions ---
+    const CHARACTERS = [
+      {
+        id: 'oik',
+        name: 'Oik',
+        role: '사각 외눈 전사',
+        perk: '체력 +2 튼튼함 (HP 12)',
+        color: '#38bdf8',
+        maxHp: 12,
+        speedMult: 1.0,
+        cooldownMult: 1.0,
+        maxJumps: 1,
+        jumpVel: -12.3,
+        damageBonus: 0
+      },
+      {
+        id: 'monk',
+        name: 'MONK',
+        role: '안대 단추 수도승',
+        perk: '빠른 이동속도 (+25%)',
+        color: '#a78bfa',
+        maxHp: 10,
+        speedMult: 1.25,
+        cooldownMult: 1.0,
+        maxJumps: 1,
+        jumpVel: -12.3,
+        damageBonus: 0
+      },
+      {
+        id: 'allik',
+        name: 'Allik',
+        role: '선글라스 웃는 정장',
+        perk: '무기 쿨타임 단축 (-25%)',
+        color: '#fbbf24',
+        maxHp: 10,
+        speedMult: 1.0,
+        cooldownMult: 0.75,
+        maxJumps: 1,
+        jumpVel: -12.3,
+        damageBonus: 0
+      },
+      {
+        id: 'toky',
+        name: 'toky',
+        role: '태권 발차기 격투가',
+        perk: '높은 2단 점프!',
+        color: '#34d399',
+        maxHp: 10,
+        speedMult: 1.08,
+        cooldownMult: 1.0,
+        maxJumps: 2,
+        jumpVel: -13.2,
+        damageBonus: 0
+      },
+      {
+        id: 'aluk',
+        name: 'Aluk',
+        role: '만세 장난꾸러기',
+        perk: '모든 무기 공격력 +0.5 강화',
+        color: '#fb7185',
+        maxHp: 10,
+        speedMult: 1.05,
+        cooldownMult: 1.0,
+        maxJumps: 1,
+        jumpVel: -12.3,
+        damageBonus: 0.5
+      }
+    ];
+
+    const WEAPONS = [
+      {
+        id: 'chain',
+        name: '쇠사슬 펀치',
+        icon: '⛓️',
+        desc: '가운데 줄을 잡아 가시 철구 2개를 넓게 휘두름! (피해 2)',
+        baseCooldown: 26,
+        badge: '근접 광역 · 공중 타격 가능'
+      },
+      {
+        id: 'machinegun',
+        name: '머신건 (New)',
+        icon: '🔫',
+        desc: '아주 아주 좋은 연사 무기! 10발 연속 발사 + 빠른 재장전 (피해 1)',
+        baseCooldown: 9,
+        badge: '고속 연사 · ↑와 함께 대공 사격'
+      },
+      {
+        id: 'threadbomb',
+        name: '실폭탄',
+        icon: '💣',
+        desc: '"실인 줄 알았지? 폭탄이다!" 포물선 폭발 (피해 3)',
+        baseCooldown: 34,
+        badge: '강력한 폭발 범위 피해'
+      }
+    ];
+
+    // Cliff Pillars Arena ("장소") - Gaps <= 60px, Upward steps <= 70px
+    const PILLARS = [
+      { idx: 0, x: 20,  y: 365, w: 155, h: 175 },
+      { idx: 1, x: 235, y: 305, w: 175, h: 235 },
+      { idx: 2, x: 465, y: 385, w: 155, h: 155 },
+      { idx: 3, x: 675, y: 315, w: 140, h: 225 },
+      { idx: 4, x: 860, y: 375, w: 85,  h: 165 }
+    ];
+
+    // --- Canvas & State ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const WIDTH = 960;
+    const HEIGHT = 540;
+    const GRAVITY = 0.56;
+
+    let selectedCharId = 'oik';
+    let selectedWeaponId = 'chain';
+    let themeMode = 'auto'; // 'auto' | 'notebook' | 'neon'
+    let neonMix = 0;        // 0 = pure notebook, 1 = pure dark neon
+    let awakened = false;
+
+    let gameState = 'LOADOUT'; // 'LOADOUT' | 'PLAYING' | 'GAMEOVER' | 'VICTORY'
+    let matchStartTime = 0;
+
+    const input = {
+      left: false,
+      right: false,
+      up: false,
+      attackDown: false
+    };
+
+    const hero = {
+      x: 75,
+      y: 315,
+      vx: 0,
+      vy: 0,
+      width: 28,
+      height: 46,
+      facing: 1,
+      onGround: false,
+      jumpsLeft: 1,
+      coyoteTimer: 0,
+      jumpBufferTimer: 0,
+      hp: 10,
+      maxHp: 10,
+      invulnTimer: 0,
+      attackCooldown: 0,
+      chainSwingTimer: 0,
+      chainHitIds: new Set(),
+      ammo: 10,
+      maxAmmo: 10,
+      reloadTimer: 0,
+      mushroomLeft: 1,
+      runPhase: 0
+    };
+
+    let enemies = [];
+    let initialTotalEnemyHp = 25;
+    let bullets = [];
+    let bombs = [];
+    let mushrooms = [];
+    let enemyFireballs = [];
+    let particles = [];
+    let floatingTexts = [];
+    let neonStars = [];
+    let screenShake = 0;
+    let hitStopFrames = 0;
+    let banner = { text: '', color: '#f59e0b', timer: 0 };
+
+    for (let i = 0; i < 36; i++) {
+      neonStars.push({
+        x: Math.random() * WIDTH,
+        y: Math.random() * (HEIGHT - 120),
+        r: 1 + Math.random() * 2,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    // --- Loadout UI Setup ---
+    function renderLoadoutUI() {
+      const charGrid = document.getElementById('charGrid');
+      charGrid.innerHTML = '';
+      CHARACTERS.forEach((c) => {
+        const active = c.id === selectedCharId;
+        const btn = document.createElement('button');
+        btn.onclick = () => { selectedCharId = c.id; renderLoadoutUI(); };
+        btn.className = `pick-card p-2 rounded-xl border-2 text-left flex flex-col justify-between gap-1 ${
+          active
+            ? 'border-sky-400 bg-sky-500/20 ring-2 ring-sky-400/50'
+            : 'border-slate-700 bg-slate-900/80 hover:border-slate-500'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-black text-white">${c.name}</span>
+            <span class="w-3 h-3 rounded-full" style="background:${c.color}"></span>
+          </div>
+          <div class="text-[10px] font-bold text-slate-300">${c.role}</div>
+          <div class="text-[10px] font-extrabold text-amber-300 leading-tight">${c.perk}</div>
+        `;
+        charGrid.appendChild(btn);
+      });
+
+      const weaponGrid = document.getElementById('weaponGrid');
+      weaponGrid.innerHTML = '';
+      WEAPONS.forEach((w) => {
+        const active = w.id === selectedWeaponId;
+        const btn = document.createElement('button');
+        btn.onclick = () => { selectedWeaponId = w.id; renderLoadoutUI(); };
+        btn.className = `pick-card p-2.5 rounded-xl border-2 text-left flex flex-col justify-between gap-1 ${
+          active
+            ? 'border-amber-400 bg-amber-500/20 ring-2 ring-amber-400/50'
+            : 'border-slate-700 bg-slate-900/80 hover:border-slate-500'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-black text-white">${w.icon} ${w.name}</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/40 text-cyan-300">${w.badge}</span>
+          </div>
+          <div class="text-[11px] text-slate-300 leading-snug">${w.desc}</div>
+        `;
+        weaponGrid.appendChild(btn);
+      });
+    }
+
+    function openLoadoutOverlay() {
+      gameState = 'LOADOUT';
+      document.getElementById('gameOverScreen').classList.add('hidden');
+      document.getElementById('victoryScreen').classList.add('hidden');
+      document.getElementById('loadoutOverlay').classList.remove('hidden');
+      renderLoadoutUI();
+    }
+
+    function getActiveChar() {
+      return CHARACTERS.find((c) => c.id === selectedCharId) || CHARACTERS[0];
+    }
+
+    function getActiveWeapon() {
+      return WEAPONS.find((w) => w.id === selectedWeaponId) || WEAPONS[0];
+    }
+
+    function cycleThemeMode() {
+      if (themeMode === 'auto') themeMode = 'notebook';
+      else if (themeMode === 'notebook') themeMode = 'neon';
+      else themeMode = 'auto';
+
+      const labels = {
+        auto: '🎨 테마: 자동(공책→네온)',
+        notebook: '📓 테마: 공책 고정',
+        neon: '⚡ 테마: 네온 고정'
+      };
+      document.getElementById('themeBtn').textContent = labels[themeMode];
+      updateHud();
+    }
+
+    // --- Enemy Spawners (Matching Sketch Page 2) ---
+    function createEnemiesForArena() {
+      const list = [
+        // 2 Chickens (닭: 피 1, 약하고 빠름)
+        {
+          id: 'chicken1',
+          type: 'chicken',
+          name: '닭',
+          x: 280,
+          y: PILLARS[1].y - 34,
+          w: 34,
+          h: 34,
+          vx: 2.3,
+          vy: 0,
+          onGround: true,
+          hp: 1,
+          maxHp: 1,
+          atk: 1,
+          speed: 2.3,
+          jumpTimer: 40,
+          invuln: 0,
+          poisonTicks: 0,
+          poisonTimer: 0,
+          dead: false
+        },
+        {
+          id: 'chicken2',
+          type: 'chicken',
+          name: '닭',
+          x: 520,
+          y: PILLARS[2].y - 34,
+          w: 34,
+          h: 34,
+          vx: -2.3,
+          vy: 0,
+          onGround: true,
+          hp: 1,
+          maxHp: 1,
+          atk: 1,
+          speed: 2.3,
+          jumpTimer: 65,
+          invuln: 0,
+          poisonTicks: 0,
+          poisonTimer: 0,
+          dead: false
+        },
+        // 1 Panda (판다: 피 5, 느리고 튼튼함)
+        {
+          id: 'panda1',
+          type: 'panda',
+          name: '판다',
+          x: 500,
+          y: PILLARS[2].y - 52,
+          w: 48,
+          h: 52,
+          vx: 1.25,
+          vy: 0,
+          onGround: true,
+          hp: 5,
+          maxHp: 5,
+          atk: 1,
+          speed: 1.25,
+          invuln: 0,
+          poisonTicks: 0,
+          poisonTimer: 0,
+          dead: false
+        },
+        // 1 Monster Monkey (원숭이: 피 7, 공격력 높고 빠름, 기둥 점프 추격)
+        {
+          id: 'monkey1',
+          type: 'monkey',
+          name: '원숭이',
+          x: 710,
+          y: PILLARS[3].y - 48,
+          w: 50,
+          h: 48,
+          vx: -3.1,
+          vy: 0,
+          onGround: true,
+          hp: 7,
+          maxHp: 7,
+          atk: 2,
+          speed: 3.1,
+          jumpCooldown: 30,
+          invuln: 0,
+          poisonTicks: 0,
+          poisonTimer: 0,
+          dead: false
+        },
+        // 1 Golden Chicken Boss (황금닭: 피 11, 날아다니며 입에서 불 뿜어냄!)
+        {
+          id: 'goldenchicken',
+          type: 'goldenChicken',
+          name: '황금닭',
+          x: 740,
+          y: 135,
+          w: 56,
+          h: 48,
+          vx: -2.6,
+          vy: 0.9,
+          hp: 11,
+          maxHp: 11,
+          atk: 2,
+          speed: 2.6,
+          fireTimer: 85,
+          telegraphTimer: 0,
+          flapPhase: 0,
+          invuln: 0,
+          poisonTicks: 0,
+          poisonTimer: 0,
+          dead: false
+        }
+      ];
+      return list;
+    }
+
+    function startBattleFromLoadout() {
+      document.getElementById('loadoutOverlay').classList.add('hidden');
+      restartSameLoadout();
+    }
+
+    function restartSameLoadout() {
+      document.getElementById('gameOverScreen').classList.add('hidden');
+      document.getElementById('victoryScreen').classList.add('hidden');
+
+      const ch = getActiveChar();
+      const wp = getActiveWeapon();
+
+      hero.x = 75;
+      hero.y = PILLARS[0].y - hero.height;
+      hero.vx = 0;
+      hero.vy = 0;
+      hero.facing = 1;
+      hero.onGround = true;
+      hero.jumpsLeft = ch.maxJumps;
+      hero.coyoteTimer = 6;
+      hero.jumpBufferTimer = 0;
+      hero.maxHp = ch.maxHp;
+      hero.hp = ch.maxHp;
+      hero.invulnTimer = 30;
+      hero.attackCooldown = 0;
+      hero.chainSwingTimer = 0;
+      hero.chainHitIds = new Set();
+      hero.ammo = hero.maxAmmo;
+      hero.reloadTimer = 0;
+      hero.mushroomLeft = 1;
+
+      enemies = createEnemiesForArena();
+      initialTotalEnemyHp = enemies.reduce((sum, e) => sum + e.maxHp, 0);
+
+      bullets = [];
+      bombs = [];
+      mushrooms = [];
+      enemyFireballs = [];
+      particles = [];
+      floatingTexts = [];
+      screenShake = 0;
+      hitStopFrames = 0;
+      awakened = false;
+      neonMix = themeMode === 'neon' ? 1 : 0;
+      matchStartTime = Date.now();
+      gameState = 'PLAYING';
+
+      document.getElementById('touchAttackIcon').textContent = wp.icon;
+      showBanner(`📓 ${ch.name} 출격! [${wp.name}] + 🍄 독버섯(1회)으로 동물 보스들을 물리치세요!`, '#f59e0b', 160);
+      updateHud();
+    }
+
+    function showBanner(text, color = '#f59e0b', duration = 120) {
+      banner = { text, color, timer: duration };
+    }
+
+    function updateHud() {
+      const ch = getActiveChar();
+      const wp = getActiveWeapon();
+
+      document.getElementById('hudCharBadge').textContent = `${ch.name}`;
+      const heartsEl = document.getElementById('hudHearts');
+      heartsEl.innerHTML = '';
+      for (let i = 0; i < hero.maxHp; i++) {
+        const sp = document.createElement('span');
+        sp.className = 'text-xs sm:text-sm leading-none';
+        sp.textContent = i < hero.hp ? '❤️' : '🖤';
+        heartsEl.appendChild(sp);
+      }
+
+      const themeEl = document.getElementById('hudThemeBadge');
+      if (themeMode === 'neon' || (themeMode === 'auto' && awakened)) {
+        themeEl.textContent = '⚡ 다크 네온 각성!';
+        themeEl.className = 'text-fuchsia-300 font-black';
+      } else {
+        themeEl.textContent = '📓 공책 스케치 모드';
+        themeEl.className = 'text-amber-300';
+      }
+
+      const wpEl = document.getElementById('hudWeaponStatus');
+      if (wp.id === 'machinegun') {
+        wpEl.textContent = hero.reloadTimer > 0
+          ? '🔫 재장전 중...'
+          : `🔫 머신건 (${hero.ammo}/${hero.maxAmmo})`;
+      } else {
+        wpEl.textContent = `${wp.icon} ${wp.name}`;
+      }
+
+      const mushEl = document.getElementById('hudMushroomStatus');
+      const touchMush = document.getElementById('touchMushroom');
+      if (hero.mushroomLeft > 0) {
+        mushEl.textContent = '🍄 독버섯 1/1';
+        mushEl.className = 'px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+        touchMush.disabled = false;
+      } else {
+        mushEl.textContent = '🍄 사용 완료';
+        mushEl.className = 'px-2 py-0.5 rounded-lg bg-slate-800 text-slate-500 border border-slate-700';
+        touchMush.disabled = true;
+      }
+
+      const aliveCount = enemies.filter((e) => !e.dead).length;
+      const golden = enemies.find((e) => e.type === 'goldenChicken');
+      const goldenHp = golden && !golden.dead ? formatHp(golden.hp) : 0;
+      document.getElementById('hudEnemyStatus').textContent =
+        `남은 적: ${aliveCount} · 🔥황금닭 ${goldenHp}/11`;
+    }
+
+    function formatHp(val) {
+      return Number.isInteger(val) ? String(val) : val.toFixed(1);
+    }
+
+    // --- Input Handling ---
+    function triggerJump() {
+      if (gameState !== 'PLAYING') return;
+      hero.jumpBufferTimer = 7;
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) input.left = true;
+      if (['ArrowRight', 'KeyD'].includes(e.code)) input.right = true;
+      if (['ArrowUp', 'KeyW'].includes(e.code)) {
+        if (!input.up) triggerJump();
+        input.up = true;
+      }
+      if (['Space', 'KeyZ'].includes(e.code)) {
+        input.attackDown = true;
+        firePrimaryWeapon();
+      }
+      if (['KeyE', 'KeyX', 'ShiftLeft', 'ShiftRight'].includes(e.code)) {
+        throwPoisonMushroom();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) input.left = false;
+      if (['ArrowRight', 'KeyD'].includes(e.code)) input.right = false;
+      if (['ArrowUp', 'KeyW'].includes(e.code)) input.up = false;
+      if (['Space', 'KeyZ'].includes(e.code)) input.attackDown = false;
+    });
+
+    function bindTouchButton(elId, onDown, onUp) {
+      const btn = document.getElementById(elId);
+      if (!btn) return;
+      btn.addEventListener('touchstart', (e) => { e.preventDefault(); onDown(); }, { passive: false });
+      btn.addEventListener('touchend', (e) => { e.preventDefault(); onUp(); }, { passive: false });
+      btn.addEventListener('touchcancel', (e) => { e.preventDefault(); onUp(); }, { passive: false });
+      btn.addEventListener('mousedown', onDown);
+      btn.addEventListener('mouseup', onUp);
+      btn.addEventListener('mouseleave', onUp);
+    }
+
+    bindTouchButton('touchLeft', () => { input.left = true; }, () => { input.left = false; });
+    bindTouchButton('touchRight', () => { input.right = true; }, () => { input.right = false; });
+    bindTouchButton('touchJump', () => { triggerJump(); input.up = true; }, () => { input.up = false; });
+    bindTouchButton('touchAttack', () => { input.attackDown = true; firePrimaryWeapon(); }, () => { input.attackDown = false; });
+    bindTouchButton('touchMushroom', () => { throwPoisonMushroom(); }, () => {});
+
+    // --- Weapons Logic ---
+    function firePrimaryWeapon() {
+      if (gameState !== 'PLAYING' || hero.attackCooldown > 0) return;
+      const ch = getActiveChar();
+      const wp = getActiveWeapon();
+      const cd = Math.round(wp.baseCooldown * ch.cooldownMult);
+
+      if (wp.id === 'chain') {
+        hero.attackCooldown = cd;
+        hero.chainSwingTimer = 22;
+        hero.chainHitIds = new Set();
+        playSound('chain');
+      } else if (wp.id === 'machinegun') {
+        if (hero.reloadTimer > 0) return;
+        if (hero.ammo <= 0) {
+          hero.reloadTimer = 46;
+          playSound('reload');
+          updateHud();
+          return;
+        }
+        hero.ammo--;
+        hero.attackCooldown = cd;
+        playSound('gun');
+
+        // Aim slightly upward if holding up or airborne so flying Golden Chicken is easy to hit!
+        const aimUp = input.up || !hero.onGround;
+        const angle = aimUp ? (hero.facing === 1 ? -0.45 : Math.PI + 0.45) : (hero.facing === 1 ? 0 : Math.PI);
+        const spd = 13.5;
+        bullets.push({
+          x: hero.x + hero.width / 2 + hero.facing * 14,
+          y: hero.y + 18,
+          vx: Math.cos(angle) * spd,
+          vy: Math.sin(angle) * spd,
+          w: 12,
+          h: 6,
+          dmg: 1 + ch.damageBonus,
+          life: 65
+        });
+
+        spawnBurst(hero.x + hero.width / 2 + hero.facing * 18, hero.y + 20, 4, ['#fde047', '#fb923c']);
+        if (hero.ammo <= 0) {
+          hero.reloadTimer = 46;
+          playSound('reload');
+        }
+        updateHud();
+      } else if (wp.id === 'threadbomb') {
+        hero.attackCooldown = cd;
+        playSound('bomb_throw');
+        bombs.push({
+          x: hero.x + hero.width / 2,
+          y: hero.y + 12,
+          vx: hero.facing * 7.6,
+          vy: -8.2,
+          w: 20,
+          h: 20,
+          dmg: 3 + ch.damageBonus,
+          fuseTimer: -1, // -1 = in flight, >=0 = countdown on impact
+          life: 160
+        });
+      }
+    }
+
+    function throwPoisonMushroom() {
+      if (gameState !== 'PLAYING' || hero.mushroomLeft <= 0) return;
+      const ch = getActiveChar();
+      hero.mushroomLeft = 0;
+      playSound('mushroom');
+      updateHud();
+
+      mushrooms.push({
+        x: hero.x + hero.width / 2,
+        y: hero.y + 12,
+        vx: hero.facing * 8.8,
+        vy: -5.2,
+        w: 24,
+        h: 24,
+        dmg: 3 + ch.damageBonus,
+        life: 110
+      });
+
+      floatingTexts.push({
+        x: hero.x + hero.width / 2,
+        y: hero.y - 14,
+        text: '🍄 독버섯 투척! (1회)',
+        color: '#34d399',
+        life: 40
+      });
+    }
+
+    function explodeBomb(bx, by, dmg) {
+      playSound('bomb_boom');
+      screenShake = 14;
+      spawnBurst(bx, by, 26, ['#ef4444', '#f97316', '#fde047', '#ffffff']);
+      floatingTexts.push({ x: bx, y: by - 22, text: '💥 폭탄이다!', color: '#f97316', life: 40 });
+
+      const radius = 102;
+      enemies.forEach((e) => {
+        if (e.dead) return;
+        const ex = e.x + e.w / 2;
+        const ey = e.y + e.h / 2;
+        if (Math.hypot(ex - bx, ey - by) <= radius) {
+          damageEnemy(e, dmg, (ex >= bx ? 1 : -1) * 5);
+        }
+      });
+    }
+
+    // --- Damage & Awakening ---
+    function damageEnemy(e, dmg, knockX = 0) {
+      if (e.dead) return;
+      e.hp = Math.max(0, e.hp - dmg);
+      e.invuln = 8;
+      if (e.type !== 'goldenChicken') {
+        e.x += knockX;
+      }
+      hitStopFrames = e.hp <= 0 ? 3 : 1;
+      screenShake = Math.max(screenShake, e.hp <= 0 ? 8 : 4);
+
+      floatingTexts.push({
+        x: e.x + e.w / 2,
+        y: e.y - 8,
+        text: `-${formatHp(dmg)}`,
+        color: '#fb923c',
+        life: 28
+      });
+      spawnBurst(e.x + e.w / 2, e.y + e.h / 2, 8, ['#fde047', '#fb923c', '#f43f5e']);
+
+      if (e.hp <= 0) {
+        e.dead = true;
+        playSound('enemy_die');
+        spawnBurst(e.x + e.w / 2, e.y + e.h / 2, 24, ['#f472b6', '#38bdf8', '#fde047', '#ffffff']);
+      } else {
+        playSound('hit');
+      }
+
+      // Check Dark Neon Awakening Trigger!
+      const remainingHp = enemies.reduce((sum, item) => sum + item.hp, 0);
+      const damageRatio = 1 - remainingHp / initialTotalEnemyHp;
+      const golden = enemies.find((item) => item.type === 'goldenChicken');
+      if (!awakened && (damageRatio >= 0.45 || (golden && golden.hp <= 6))) {
+        awakened = true;
+        if (themeMode === 'auto') {
+          playSound('awaken');
+          screenShake = 14;
+          showBanner('⚡ 다크 네온 각성!! 아레나가 네온 빛으로 변합니다!', '#e879f9', 180);
+        }
+      }
+
+      updateHud();
+
+      if (enemies.every((item) => item.dead)) {
+        gameState = 'VICTORY';
+        playSound('victory');
+        const elapsedSec = ((Date.now() - matchStartTime) / 1000).toFixed(1);
+        const ch = getActiveChar();
+        const wp = getActiveWeapon();
+        document.getElementById('victoryDetailText').textContent =
+          `[${ch.name} + ${wp.name}] 조합으로 ${elapsedSec}초 만에 닭·판다·원숭이·황금닭을 모두 제압했습니다!`;
+        document.getElementById('victoryScreen').classList.remove('hidden');
+      }
+    }
+
+    function hurtHero(amount) {
+      if (hero.invulnTimer > 0 || gameState !== 'PLAYING') return;
+      hero.hp = Math.max(0, hero.hp - amount);
+      hero.invulnTimer = 65;
+      hero.vy = -5.5;
+      screenShake = 12;
+      playSound('hurt');
+
+      floatingTexts.push({
+        x: hero.x + hero.width / 2,
+        y: hero.y - 10,
+        text: `-${amount} ❤️`,
+        color: '#ef4444',
+        life: 32
+      });
+      spawnBurst(hero.x + hero.width / 2, hero.y + hero.height / 2, 10, ['#ef4444', '#ffffff']);
+      updateHud();
+
+      if (hero.hp <= 0) {
+        gameState = 'GAMEOVER';
+        document.getElementById('gameOverScreen').classList.remove('hidden');
+      }
+    }
+
+    function rectsIntersect(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function spawnBurst(cx, cy, count, palette) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const spd = 1.4 + Math.random() * 5.2;
+        particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * spd,
+          vy: Math.sin(angle) * spd,
+          color: palette[i % palette.length],
+          size: 3 + Math.random() * 3,
+          life: 16 + Math.floor(Math.random() * 14)
+        });
+      }
+    }
+
+    // --- Ground Enemy Pillar Physics & Safe Hopping ---
+    function findSupportingPillar(ent) {
+      for (let i = 0; i < PILLARS.length; i++) {
+        const p = PILLARS[i];
+        if (
+          ent.x + ent.w > p.x + 2 &&
+          ent.x < p.x + p.w - 2 &&
+          Math.abs(ent.y + ent.h - p.y) <= 10
+        ) {
+          return p;
+        }
+      }
+      return null;
+    }
+
+    function updateGroundEnemy(e, canHopToPlayer) {
+      const prevBottom = e.y + e.h;
+      e.vy += GRAVITY;
+      if (e.vy > 12) e.vy = 12;
+
+      e.x += e.vx;
+      e.y += e.vy;
+
+      let landedPillar = null;
+      PILLARS.forEach((p) => {
+        if (
+          e.x + e.w > p.x &&
+          e.x < p.x + p.w &&
+          e.y + e.h >= p.y &&
+          prevBottom <= p.y + 14 &&
+          e.vy >= 0
+        ) {
+          e.y = p.y - e.h;
+          e.vy = 0;
+          e.onGround = true;
+          landedPillar = p;
+        }
+      });
+
+      if (landedPillar) {
+        const atLeftEdge = e.x <= landedPillar.x + 4 && e.vx < 0;
+        const atRightEdge = e.x + e.w >= landedPillar.x + landedPillar.w - 4 && e.vx > 0;
+
+        if (atLeftEdge || atRightEdge) {
+          const targetIdx = atLeftEdge ? landedPillar.idx - 1 : landedPillar.idx + 1;
+          const heroCenter = hero.x + hero.width / 2;
+          const enemyCenter = e.x + e.w / 2;
+          const wantsThatWay = (atLeftEdge && heroCenter < enemyCenter) || (atRightEdge && heroCenter > enemyCenter);
+
+          if (canHopToPlayer && wantsThatWay && targetIdx >= 0 && targetIdx < PILLARS.length) {
+            // Leap to adjacent pillar!
+            const tp = PILLARS[targetIdx];
+            const dir = targetIdx > landedPillar.idx ? 1 : -1;
+            e.vx = dir * (e.speed * 1.12);
+            e.vy = tp.y < landedPillar.y ? -10.8 : -8.5;
+            e.onGround = false;
+          } else {
+            e.vx *= -1;
+            if (e.x < landedPillar.x + 4) e.x = landedPillar.x + 4;
+            if (e.x + e.w > landedPillar.x + landedPillar.w - 4) e.x = landedPillar.x + landedPillar.w - 4 - e.w;
+          }
+        }
+      }
+
+      // Safety recovery if enemy ever drops off cliff
+      if (e.y > HEIGHT + 20) {
+        const nearest = PILLARS.reduce((best, p) =>
+          Math.abs(p.x + p.w / 2 - (e.x + e.w / 2)) < Math.abs(best.x + best.w / 2 - (e.x + e.w / 2)) ? p : best
+        );
+        e.x = nearest.x + nearest.w / 2 - e.w / 2;
+        e.y = nearest.y - e.h;
+        e.vy = 0;
+        e.vx = (hero.x > e.x ? 1 : -1) * e.speed;
+      }
+    }
+
+    // --- Main Update Loop ---
+    function update() {
+      // Smoothly animate notebook <-> dark neon blend
+      const targetMix = themeMode === 'neon' ? 1 : themeMode === 'notebook' ? 0 : (awakened ? 1 : 0);
+      if (neonMix < targetMix) neonMix = Math.min(targetMix, neonMix + 0.014);
+      else if (neonMix > targetMix) neonMix = Math.max(targetMix, neonMix - 0.02);
+
+      if (gameState !== 'PLAYING') return;
+
+      if (hitStopFrames > 0) {
+        hitStopFrames--;
+        return;
+      }
+
+      if (screenShake > 0) screenShake--;
+      if (banner.timer > 0) banner.timer--;
+
+      const ch = getActiveChar();
+
+      // Reload timer for machinegun
+      if (hero.reloadTimer > 0) {
+        hero.reloadTimer--;
+        if (hero.reloadTimer === 0) {
+          hero.ammo = hero.maxAmmo;
+          updateHud();
+        }
+      }
+
+      if (hero.attackCooldown > 0) hero.attackCooldown--;
+      if (input.attackDown && getActiveWeapon().id === 'machinegun' && hero.attackCooldown <= 0) {
+        firePrimaryWeapon();
+      }
+      if (hero.invulnTimer > 0) hero.invulnTimer--;
+      if (hero.coyoteTimer > 0) hero.coyoteTimer--;
+      if (hero.jumpBufferTimer > 0) hero.jumpBufferTimer--;
+
+      // Horizontal hero movement
+      const speed = 4.3 * ch.speedMult;
+      if (input.left) {
+        hero.vx = -speed;
+        hero.facing = -1;
+        hero.runPhase += 0.28;
+      } else if (input.right) {
+        hero.vx = speed;
+        hero.facing = 1;
+        hero.runPhase += 0.28;
+      } else {
+        hero.vx *= 0.65;
+        if (Math.abs(hero.vx) < 0.1) hero.vx = 0;
+      }
+
+      // Jump (coyote time + jump buffer + double jump for toky)
+      if (hero.jumpBufferTimer > 0) {
+        if (hero.coyoteTimer > 0) {
+          hero.vy = ch.jumpVel;
+          hero.onGround = false;
+          hero.coyoteTimer = 0;
+          hero.jumpsLeft = ch.maxJumps - 1;
+          hero.jumpBufferTimer = 0;
+          playSound('jump');
+        } else if (hero.jumpsLeft > 0) {
+          hero.vy = ch.jumpVel * 0.94;
+          hero.jumpsLeft--;
+          hero.jumpBufferTimer = 0;
+          playSound('jump');
+          spawnBurst(hero.x + hero.width / 2, hero.y + hero.height, 6, ['#34d399', '#ffffff']);
+        }
+      }
+
+      hero.vy += GRAVITY;
+      if (hero.vy > 13.5) hero.vy = 13.5;
+
+      const prevBottom = hero.y + hero.height;
+      hero.x += hero.vx;
+      hero.y += hero.vy;
+
+      if (hero.x < 6) hero.x = 6;
+      if (hero.x + hero.width > WIDTH - 6) hero.x = WIDTH - 6 - hero.width;
+
+      // Cliff Pillars collision
+      hero.onGround = false;
+      PILLARS.forEach((p) => {
+        if (
+          hero.x + hero.width > p.x &&
+          hero.x < p.x + p.w &&
+          hero.y + hero.height >= p.y &&
+          prevBottom <= p.y + 14 &&
+          hero.vy >= 0
+        ) {
+          hero.y = p.y - hero.height;
+          hero.vy = 0;
+          hero.onGround = true;
+          hero.coyoteTimer = 6;
+          hero.jumpsLeft = ch.maxJumps;
+        }
+      });
+
+      // Pit fall recovery (-1 HP & warp to nearest pillar)
+      if (hero.y > HEIGHT + 20) {
+        const nearest = PILLARS.reduce((best, p) =>
+          Math.abs(p.x + p.w / 2 - (hero.x + hero.width / 2)) < Math.abs(best.x + best.w / 2 - (hero.x + hero.width / 2)) ? p : best
+        );
+        hero.x = nearest.x + nearest.w / 2 - hero.width / 2;
+        hero.y = nearest.y - hero.height - 8;
+        hero.vx = 0;
+        hero.vy = 0;
+        hurtHero(1);
+        floatingTexts.push({ x: hero.x + 14, y: hero.y - 24, text: '⚠️ 절벽 추락!', color: '#f59e0b', life: 42 });
+      }
+
+      // Active Chain Punch Sweep Hitbox (2 spiked iron balls orbiting!)
+      if (hero.chainSwingTimer > 0) {
+        hero.chainSwingTimer--;
+        const progress = 1 - hero.chainSwingTimer / 22;
+        const baseAngle = hero.facing === 1
+          ? -Math.PI * 0.65 + progress * Math.PI * 1.4
+          : Math.PI + Math.PI * 0.65 - progress * Math.PI * 1.4;
+        const hcx = hero.x + hero.width / 2;
+        const hcy = hero.y + hero.height / 2;
+        const balls = [
+          { x: hcx + Math.cos(baseAngle) * 44, y: hcy + Math.sin(baseAngle) * 44, r: 15 },
+          { x: hcx + Math.cos(baseAngle) * 78, y: hcy + Math.sin(baseAngle) * 78, r: 19 }
+        ];
+        enemies.forEach((e) => {
+          if (e.dead || hero.chainHitIds.has(e.id)) return;
+          for (const b of balls) {
+            const bBox = { x: b.x - b.r, y: b.y - b.r, w: b.r * 2, h: b.r * 2 };
+            if (rectsIntersect(bBox, e)) {
+              hero.chainHitIds.add(e.id);
+              damageEnemy(e, 2 + ch.damageBonus, hero.facing * 8);
+              break;
+            }
+          }
+        });
+      }
+
+      // Machinegun Bullets
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        b.x += b.vx;
+        b.y += b.vy;
+        b.life--;
+        let hit = false;
+        for (const e of enemies) {
+          if (!e.dead && rectsIntersect(b, e)) {
+            damageEnemy(e, b.dmg, (b.vx >= 0 ? 1 : -1) * 2);
+            bullets.splice(i, 1);
+            hit = true;
+            break;
+          }
+        }
+        if (!hit && (b.x < -20 || b.x > WIDTH + 20 || b.y < -20 || b.life <= 0)) {
+          bullets.splice(i, 1);
+        }
+      }
+
+      // Thread Bombs ("실인 줄 알았지? 폭탄이다!")
+      for (let i = bombs.length - 1; i >= 0; i--) {
+        const bm = bombs[i];
+        bm.life--;
+        if (bm.fuseTimer === -1) {
+          bm.vy += 0.42;
+          bm.x += bm.vx;
+          bm.y += bm.vy;
+
+          // Direct hit on enemy
+          let hitNow = false;
+          for (const e of enemies) {
+            if (!e.dead && rectsIntersect({ x: bm.x - 10, y: bm.y - 10, w: 20, h: 20 }, e)) {
+              explodeBomb(bm.x, bm.y, bm.dmg);
+              bombs.splice(i, 1);
+              hitNow = true;
+              break;
+            }
+          }
+          if (hitNow) continue;
+
+          // Land on pillar -> stick & show "폭탄이다!" before boom
+          for (const p of PILLARS) {
+            if (bm.x > p.x && bm.x < p.x + p.w && bm.y + 10 >= p.y && bm.vy > 0) {
+              bm.y = p.y - 10;
+              bm.vx = 0;
+              bm.vy = 0;
+              bm.fuseTimer = 18;
+              floatingTexts.push({ x: bm.x, y: bm.y - 18, text: '실인 줄 알았지?', color: '#fde047', life: 24 });
+              break;
+            }
+          }
+          if (bm.y > HEIGHT + 20 || bm.life <= 0) {
+            bombs.splice(i, 1);
+          }
+        } else {
+          bm.fuseTimer--;
+          if (bm.fuseTimer <= 0) {
+            explodeBomb(bm.x, bm.y, bm.dmg);
+            bombs.splice(i, 1);
+          }
+        }
+      }
+
+      // Poison Mushrooms (1-time trump card)
+      for (let i = mushrooms.length - 1; i >= 0; i--) {
+        const ms = mushrooms[i];
+        ms.vy += 0.25;
+        ms.x += ms.vx;
+        ms.y += ms.vy;
+        ms.life--;
+
+        let hit = false;
+        for (const e of enemies) {
+          if (!e.dead && rectsIntersect({ x: ms.x - 12, y: ms.y - 12, w: 24, h: 24 }, e)) {
+            e.poisonTicks = 4;
+            e.poisonTimer = 65;
+            floatingTexts.push({ x: e.x + e.w / 2, y: e.y - 26, text: '🍄 꿀꺽! 맹독!', color: '#34d399', life: 45 });
+            damageEnemy(e, ms.dmg, (ms.vx >= 0 ? 1 : -1) * 4);
+            mushrooms.splice(i, 1);
+            hit = true;
+            break;
+          }
+        }
+        if (!hit && (ms.x < -30 || ms.x > WIDTH + 30 || ms.y > HEIGHT + 30 || ms.life <= 0)) {
+          mushrooms.splice(i, 1);
+        }
+      }
+
+      // Update All Enemies & Contact Damage
+      const heroBox = { x: hero.x + 2, y: hero.y + 2, w: hero.width - 4, h: hero.height - 4 };
+      enemies.forEach((e) => {
+        if (e.dead) return;
+        if (e.invuln > 0) e.invuln--;
+
+        // Poison DOT ticks
+        if (e.poisonTicks > 0) {
+          e.poisonTimer--;
+          if (Math.random() < 0.25) {
+            particles.push({
+              x: e.x + Math.random() * e.w,
+              y: e.y + Math.random() * e.h * 0.5,
+              vx: 0,
+              vy: -1.1,
+              color: '#34d399',
+              size: 4,
+              life: 18
+            });
+          }
+          if (e.poisonTimer <= 0) {
+            e.poisonTicks--;
+            e.poisonTimer = 65;
+            playSound('poison_tick');
+            floatingTexts.push({ x: e.x + e.w / 2, y: e.y - 16, text: '☠️ -1', color: '#4ade80', life: 24 });
+            damageEnemy(e, 1, 0);
+            if (e.dead) return;
+          }
+        }
+
+        if (e.type === 'chicken') {
+          e.jumpTimer--;
+          if (e.jumpTimer <= 0 && e.onGround) {
+            e.jumpTimer = 70 + Math.floor(Math.random() * 50);
+            e.vy = -7.5;
+            e.onGround = false;
+          }
+          updateGroundEnemy(e, true);
+        } else if (e.type === 'panda') {
+          updateGroundEnemy(e, false);
+        } else if (e.type === 'monkey') {
+          // Monster monkey actively chases hero across pillars!
+          const dirToHero = (hero.x + hero.width / 2) >= (e.x + e.w / 2) ? 1 : -1;
+          if (e.onGround) {
+            e.vx = dirToHero * e.speed;
+            if (e.jumpCooldown > 0) e.jumpCooldown--;
+            if (hero.y + hero.height < e.y - 25 && e.jumpCooldown <= 0 && Math.abs(hero.x - e.x) < 160) {
+              e.vy = -10.5;
+              e.onGround = false;
+              e.jumpCooldown = 70;
+            }
+          }
+          updateGroundEnemy(e, true);
+        } else if (e.type === 'goldenChicken') {
+          e.flapPhase += 0.22;
+          const targetX = hero.x + hero.width / 2 + Math.sin(Date.now() * 0.0014) * 180;
+          const dx = targetX - (e.x + e.w / 2);
+          e.vx += Math.sign(dx) * 0.09;
+          e.vx = Math.max(-e.speed, Math.min(e.speed, e.vx));
+          e.x += e.vx;
+          if (e.x < 40) { e.x = 40; e.vx = Math.abs(e.vx); }
+          if (e.x + e.w > WIDTH - 40) { e.x = WIDTH - 40 - e.w; e.vx = -Math.abs(e.vx); }
+
+          e.y += e.vy;
+          if (e.y < 68 || e.y > 225) e.vy *= -1;
+
+          // Breath fire ("입에서 불 뿜어냄")
+          e.fireTimer--;
+          if (e.fireTimer <= 24 && e.fireTimer > 0) e.telegraphTimer = e.fireTimer;
+          if (e.fireTimer <= 0) {
+            e.fireTimer = e.hp <= 5 ? 78 : 105;
+            e.telegraphTimer = 0;
+            const cx = e.x + e.w / 2;
+            const cy = e.y + e.h / 2;
+            const baseAng = Math.atan2((hero.y + hero.height / 2) - cy, (hero.x + hero.width / 2) - cx);
+            const angles = e.hp <= 5 ? [baseAng - 0.2, baseAng + 0.2] : [baseAng];
+            angles.forEach((ang) => {
+              enemyFireballs.push({
+                x: cx - 8,
+                y: cy - 8,
+                vx: Math.cos(ang) * 4.2,
+                vy: Math.sin(ang) * 4.2,
+                w: 16,
+                h: 16,
+                life: 170
+              });
+            });
+            playSound('fireball');
+          }
+        }
+
+        if (rectsIntersect(heroBox, e)) {
+          hurtHero(e.atk);
+        }
+      });
+
+      // Golden Chicken Fireballs
+      for (let i = enemyFireballs.length - 1; i >= 0; i--) {
+        const fb = enemyFireballs[i];
+        fb.x += fb.vx;
+        fb.y += fb.vy;
+        fb.life--;
+        if (rectsIntersect(heroBox, fb)) {
+          hurtHero(2);
+          enemyFireballs.splice(i, 1);
+          continue;
+        }
+        if (fb.x < -20 || fb.x > WIDTH + 20 || fb.y < -20 || fb.y > HEIGHT + 20 || fb.life <= 0) {
+          enemyFireballs.splice(i, 1);
+        }
+      }
+
+      // Particles & floating texts
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.life--;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 0.9;
+        ft.life--;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+    }
+
+    // --- Drawing Helpers (Blends Notebook Sketch <-> Dark Neon) ---
+    function drawBackground() {
+      const bgTop = lerpColor('#f5f1e4', '#070512', neonMix);
+      const bgBot = lerpColor('#ebe4cf', '#160d2e', neonMix);
+      const grad = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+      grad.addColorStop(0, bgTop);
+      grad.addColorStop(1, bgBot);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+      // Notebook ruled lines fade out as neon awakens
+      if (neonMix < 0.98) {
+        ctx.save();
+        ctx.globalAlpha = 1 - neonMix;
+        ctx.strokeStyle = '#93c5fd';
+        ctx.lineWidth = 1;
+        for (let y = 42; y < HEIGHT; y += 34) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(WIDTH, y);
+          ctx.stroke();
+        }
+        // Notebook red left margin
+        ctx.strokeStyle = '#fca5a5';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(54, 0);
+        ctx.lineTo(54, HEIGHT);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Dark neon grid & twinkling stars fade in
+      if (neonMix > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = neonMix;
+        ctx.strokeStyle = 'rgba(139, 92, 246, 0.16)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < WIDTH; x += 60) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, HEIGHT);
+          ctx.stroke();
+        }
+        for (let y = 0; y < HEIGHT; y += 45) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(WIDTH, y);
+          ctx.stroke();
+        }
+        neonStars.forEach((st) => {
+          const twinkle = 0.4 + 0.6 * Math.abs(Math.sin(Date.now() * 0.003 + st.phase));
+          ctx.fillStyle = `rgba(56, 189, 248, ${twinkle * neonMix})`;
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+    }
+
+    function drawPillars() {
+      const bodyFill = lerpColor('#dfd9c7', '#1a1133', neonMix);
+      const topFill = lerpColor('#cbd5e1', '#22d3ee', neonMix);
+      const outline = lerpColor('#334155', '#a855f7', neonMix);
+
+      PILLARS.forEach((p) => {
+        // 3D depth side
+        ctx.fillStyle = lerpColor('#c7bfa8', '#110a24', neonMix);
+        ctx.fillRect(p.x + 8, p.y + 8, p.w, p.h);
+
+        // Main cliff pillar
+        ctx.fillStyle = bodyFill;
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+
+        // Top ledge
+        ctx.fillStyle = topFill;
+        ctx.fillRect(p.x, p.y, p.w, 8);
+
+        // Border
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
+
+        // Inner vertical sketch lines
+        ctx.strokeStyle = lerpColor('rgba(51,65,85,0.35)', 'rgba(34,211,238,0.22)', neonMix);
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(p.x + 12, p.y + 18, p.w - 24, p.h - 24);
+      });
+    }
+
+    function drawHpBar(x, y, w, hp, maxHp, label, poisoned = false) {
+      const barW = Math.max(w, 48);
+      const bx = x + w / 2 - barW / 2;
+      ctx.fillStyle = lerpColor('rgba(30,41,59,0.85)', 'rgba(15,23,42,0.92)', neonMix);
+      ctx.fillRect(bx - 1, y - 11, barW + 2, 8);
+      const ratio = Math.max(0, hp / maxHp);
+      ctx.fillStyle = poisoned ? '#22c55e' : ratio > 0.45 ? '#10b981' : ratio > 0.25 ? '#f59e0b' : '#ef4444';
+      ctx.fillRect(bx, y - 10, barW * ratio, 6);
+
+      ctx.fillStyle = lerpColor('#0f172a', '#f8fafc', neonMix);
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${label} ${formatHp(hp)}/${maxHp}`, x + w / 2, y - 15);
+      ctx.textAlign = 'left';
+    }
+
+    function drawEnemy(e) {
+      if (e.dead) return;
+      const flash = e.invuln > 0;
+      const cx = e.x + e.w / 2;
+      const cy = e.y + e.h / 2;
+      const ink = lerpColor('#1e293b', '#f8fafc', neonMix);
+
+      ctx.save();
+      if (e.type === 'panda') {
+        // Panda (피 5, round body + waving arms + dark ear patches from sketch)
+        ctx.fillStyle = flash ? '#ffffff' : '#f8fafc';
+        ctx.strokeStyle = neonMix > 0.5 ? '#38bdf8' : '#1e293b';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy + 6, 19, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Head
+        ctx.beginPath();
+        ctx.arc(cx, cy - 14, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Ears + eye patches
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(cx - 10, cy - 24, 5, 0, Math.PI * 2);
+        ctx.arc(cx + 10, cy - 24, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx - 5, cy - 15, 3.5, 0, Math.PI * 2);
+        ctx.arc(cx + 5, cy - 15, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Arms waving
+        const wave = Math.sin(Date.now() * 0.008) * 5;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(cx - 25, cy - 2 + wave, 8, 12);
+        ctx.fillRect(cx + 17, cy - 2 - wave, 8, 12);
+
+        drawHpBar(e.x, e.y - 6, e.w, e.hp, e.maxHp, '🐼 판다', e.poisonTicks > 0);
+      } else if (e.type === 'monkey') {
+        // Monster Monkey (피 7, giant toothy open jaw + curly tail from sketch!)
+        const dir = e.vx >= 0 ? 1 : -1;
+        ctx.translate(cx, cy);
+        ctx.scale(dir, 1);
+
+        // Long curly tail behind
+        ctx.strokeStyle = flash ? '#ffffff' : lerpColor('#78350f', '#fb923c', neonMix);
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-16, 4);
+        ctx.quadraticCurveTo(-34, -18, -22, -26);
+        ctx.stroke();
+
+        // Body
+        ctx.fillStyle = flash ? '#ffffff' : lerpColor('#a16207', '#c2410c', neonMix);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(-16, -6, 30, 22);
+        ctx.strokeRect(-16, -6, 30, 22);
+
+        // Legs
+        ctx.fillRect(-14, 16, 7, 10);
+        ctx.fillRect(5, 16, 7, 10);
+
+        // Giant open jaw head!
+        ctx.beginPath();
+        ctx.moveTo(4, -22);
+        ctx.lineTo(26, -18);
+        ctx.lineTo(8, -4);
+        ctx.lineTo(26, 8);
+        ctx.lineTo(2, 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Teeth inside jaw
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(14, -15, 6, 4);
+        ctx.fillRect(14, 2, 6, 4);
+
+        // Eye
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(8, -14, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(9, -14, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+        drawHpBar(e.x, e.y - 6, e.w, e.hp, e.maxHp, '🐒 원숭이', e.poisonTicks > 0);
+      } else if (e.type === 'chicken') {
+        // Chicken (피 1)
+        const dir = e.vx >= 0 ? 1 : -1;
+        ctx.translate(cx, cy);
+        ctx.scale(dir, 1);
+
+        ctx.fillStyle = flash ? '#ffffff' : '#fef9c3';
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 15, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Red comb on head
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(4, -12, 4, 0, Math.PI * 2);
+        ctx.arc(9, -11, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Beak
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.moveTo(14, -3);
+        ctx.lineTo(22, 1);
+        ctx.lineTo(14, 5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Eye
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(8, -3, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+        drawHpBar(e.x, e.y - 4, e.w, e.hp, e.maxHp, '🐔 닭', e.poisonTicks > 0);
+      } else if (e.type === 'goldenChicken') {
+        // Golden Chicken Boss (피 11, flies + breathes fire!)
+        const dir = hero.x >= e.x ? 1 : -1;
+        ctx.translate(cx, cy);
+        ctx.scale(dir, 1);
+
+        // Glowing aura
+        ctx.fillStyle = e.telegraphTimer > 0 ? 'rgba(239,68,68,0.35)' : 'rgba(250,204,21,0.24)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 34, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Wing flapping
+        const wingY = Math.sin(e.flapPhase) * 9;
+        ctx.fillStyle = flash ? '#ffffff' : '#f59e0b';
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(-6, -4 + wingY, 16, 9, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Golden Body
+        ctx.fillStyle = flash ? '#ffffff' : '#facc15';
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 24, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Crown comb
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(-2, -14);
+        ctx.lineTo(4, -25);
+        ctx.lineTo(10, -14);
+        ctx.lineTo(16, -24);
+        ctx.lineTo(18, -12);
+        ctx.closePath();
+        ctx.fill();
+
+        // Big expressive eye from sketch
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(12, -4, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(14, -4, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Fire-breathing beak
+        ctx.fillStyle = e.telegraphTimer > 0 ? '#ef4444' : '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(22, -4);
+        ctx.lineTo(34, 2);
+        ctx.lineTo(22, 8);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+        drawHpBar(e.x, e.y - 10, e.w, e.hp, e.maxHp, '🔥 황금닭', e.poisonTicks > 0);
+      }
+    }
+
+    function drawHero() {
+      if (hero.invulnTimer > 0 && hero.invulnTimer % 4 >= 2) return;
+      const ch = getActiveChar();
+      const cx = hero.x + hero.width / 2;
+      const topY = hero.y;
+      const ink = lerpColor('#1e293b', ch.color, neonMix);
+      const legSwing = Math.abs(hero.vx) > 0.4 ? Math.sin(hero.runPhase) * 5 : 0;
+
+      ctx.save();
+      ctx.translate(cx, topY);
+      ctx.scale(hero.facing, 1);
+
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.6;
+
+      // Legs
+      ctx.fillStyle = lerpColor('#e2e8f0', '#1e293b', neonMix);
+      ctx.fillRect(-8 + legSwing * 0.5, 34, 6, 12);
+      ctx.fillRect(2 - legSwing * 0.5, 34, 6, 12);
+
+      if (ch.id === 'oik') {
+        // Rectangular Cyclops Warrior
+        ctx.fillStyle = lerpColor('#bae6fd', '#0284c7', neonMix);
+        ctx.fillRect(-10, 16, 20, 19);
+        ctx.strokeRect(-10, 16, 20, 19);
+        ctx.fillRect(-11, 0, 22, 16);
+        ctx.strokeRect(-11, 0, 22, 16);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(3, 8, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(4, 8, 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (ch.id === 'monk') {
+        // Blindfolded round monk with 3 coat buttons
+        ctx.fillStyle = lerpColor('#ddd6fe', '#5b21b6', neonMix);
+        ctx.beginPath();
+        ctx.arc(0, 26, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 9, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Blindfold visor
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-10, 5, 20, 6);
+        // 3 buttons
+        for (let b = 0; b < 3; b++) {
+          ctx.beginPath();
+          ctx.arc(2, 20 + b * 5, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (ch.id === 'allik') {
+        // Sunglasses smiling suit guy
+        ctx.fillStyle = lerpColor('#fef3c7', '#b45309', neonMix);
+        ctx.fillRect(-9, 17, 18, 18);
+        ctx.strokeRect(-9, 17, 18, 18);
+        ctx.beginPath();
+        ctx.roundRect(-10, 0, 20, 17, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-8, 4, 17, 5); // Sunglasses
+        ctx.strokeStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(1, 11, 5, 0.1 * Math.PI, 0.9 * Math.PI); // Big grin
+        ctx.stroke();
+      } else if (ch.id === 'toky') {
+        // Martial arts kicker with headband
+        ctx.fillStyle = lerpColor('#bbf7d0', '#047857', neonMix);
+        ctx.fillRect(-9, 16, 18, 18);
+        ctx.strokeRect(-9, 16, 18, 18);
+        ctx.beginPath();
+        ctx.arc(0, 8, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Headband
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-9, 3, 18, 4);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(3, 8, 3, 3);
+      } else {
+        // Aluk: cheerful wavy-arm trickster
+        ctx.fillStyle = lerpColor('#fecdd3', '#be123c', neonMix);
+        ctx.fillRect(-9, 17, 18, 17);
+        ctx.strokeRect(-9, 17, 18, 17);
+        ctx.beginPath();
+        ctx.arc(0, 8, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Big eyes & wavy smile
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-3, 6, 3.5, 0, Math.PI * 2);
+        ctx.arc(5, 6, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(-2, 6, 1.5, 0, Math.PI * 2);
+        ctx.arc(6, 6, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Active Weapon Icon/Visual in hand
+      const wp = getActiveWeapon();
+      if (wp.id === 'machinegun') {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(8, 20, 18, 6);
+        ctx.fillRect(10, 26, 5, 6);
+      } else if (wp.id === 'threadbomb') {
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#ef4444';
+        ctx.fillRect(10, 18, 8, 10);
+        ctx.strokeRect(10, 18, 8, 10);
+      }
+
+      ctx.restore();
+
+      // Draw Chain Punch Twin Spiked Balls when swinging!
+      if (hero.chainSwingTimer > 0) {
+        const progress = 1 - hero.chainSwingTimer / 22;
+        const baseAngle = hero.facing === 1
+          ? -Math.PI * 0.65 + progress * Math.PI * 1.4
+          : Math.PI + Math.PI * 0.65 - progress * Math.PI * 1.4;
+        const hcx = hero.x + hero.width / 2;
+        const hcy = hero.y + hero.height / 2;
+        const b1 = { x: hcx + Math.cos(baseAngle) * 44, y: hcy + Math.sin(baseAngle) * 44, r: 13 };
+        const b2 = { x: hcx + Math.cos(baseAngle) * 78, y: hcy + Math.sin(baseAngle) * 78, r: 17 };
+
+        ctx.save();
+        ctx.strokeStyle = lerpColor('#475569', '#38bdf8', neonMix);
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(hcx, hcy);
+        ctx.lineTo(b2.x, b2.y);
+        ctx.stroke();
+
+        [b1, b2].forEach((b) => {
+          ctx.fillStyle = lerpColor('#64748b', '#e879f9', neonMix);
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Spikes around ball
+          ctx.fillStyle = '#fde047';
+          for (let a = 0; a < Math.PI * 2; a += Math.PI / 3) {
+            ctx.beginPath();
+            ctx.arc(b.x + Math.cos(a) * (b.r + 3), b.y + Math.sin(a) * (b.r + 3), 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+        ctx.restore();
+      }
+    }
+
+    // --- Main Render Loop ---
+    function draw() {
+      ctx.save();
+      if (screenShake > 0) {
+        ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+      }
+
+      drawBackground();
+      drawPillars();
+
+      enemies.forEach(drawEnemy);
+
+      // Machinegun bullets
+      bullets.forEach((b) => {
+        ctx.fillStyle = neonMix > 0.5 ? '#38bdf8' : '#f59e0b';
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(b.x + 2, b.y + 1, b.w - 4, b.h - 2);
+      });
+
+      // Thread Bombs ("실인 줄 알았지? 폭탄이다!")
+      bombs.forEach((bm) => {
+        ctx.save();
+        ctx.translate(bm.x, bm.y);
+        ctx.fillStyle = bm.fuseTimer > 0 && bm.fuseTimer % 4 < 2 ? '#ef4444' : '#cbd5e1';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-7, -9, 14, 18);
+        ctx.strokeRect(-7, -9, 14, 18);
+        // Spool caps
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(-9, -11, 18, 4);
+        ctx.fillRect(-9, 7, 18, 4);
+        ctx.restore();
+      });
+
+      // Poison Mushrooms
+      mushrooms.forEach((ms) => {
+        ctx.save();
+        ctx.translate(ms.x, ms.y);
+        // Stem
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(-5, 0, 10, 12);
+        // Cap
+        ctx.fillStyle = '#a855f7';
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath();
+        ctx.arc(-5, -5, 2.5, 0, Math.PI * 2);
+        ctx.arc(4, -6, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Golden Chicken Fireballs
+      enemyFireballs.forEach((fb) => {
+        const cx = fb.x + fb.w / 2;
+        const cy = fb.y + fb.h / 2;
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      drawHero();
+
+      // Particles
+      particles.forEach((pt) => {
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+      });
+
+      // Floating texts
+      floatingTexts.forEach((ft) => {
+        ctx.fillStyle = ft.color;
+        ctx.font = 'bold 15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.textAlign = 'left';
+      });
+
+      // Banner Toast
+      if (banner.timer > 0) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.fillRect(110, 16, WIDTH - 220, 34);
+        ctx.strokeStyle = banner.color;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(110, 16, WIDTH - 220, 34);
+        ctx.fillStyle = banner.color;
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(banner.text, WIDTH / 2, 38);
+        ctx.textAlign = 'left';
+      }
+
+      ctx.restore();
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // Initialize loadout on page load
+    renderLoadoutUI();
+    enemies = createEnemiesForArena();
+    updateHud();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
